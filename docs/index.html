@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Motion Lab — Character and animation review</title>
+  <meta name="description" content="Try a frame-by-frame foot slide comparison and learn how Motion Lab aims to make animation reviews reproducible.">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="demo.js"></script>
+</head>
+<body>
+<header>
+  <nav aria-label="Main">
+    <a class="brand" href="./index.html"><svg viewBox="0 0 42 32" width="38" aria-hidden="true"><path fill="currentColor" d="M0 29 10 3h7L7 29zm12 0L22 3h7L19 29zm12 0L34 3h7L31 29z"/></svg>Motion Lab</a>
+    <a href="#guide">Guide</a>
+    <a href="#roadmap">Roadmap</a>
+    <a href="https://github.com/pbuda/motionlab">GitHub ↗</a>
+  </nav>
+</header>
+<main>
+  <section class="hero" aria-labelledby="headline">
+    <div class="intro">
+      <div class="label"><i></i> Interactive prototype</div>
+      <h1 id="headline">Catch the<br><em>foot slide.</em></h1>
+      <p>Motion Lab explores how artists and agents can review a character from a film close-up to a game view. Try it with two versions of the same stride.</p>
+      <a class="cta" href="#guide">Follow the guide <span>↓</span></a>
+    </div>
+    <div class="viewer" id="demo" role="group" aria-label="Interactive foot slide example">
+      <div class="bar">
+        <span class="mono">Stride 01</span>
+        <div class="switch" role="group" aria-label="Variant">
+          <button id="fixed" aria-pressed="false">A · Fixed</button>
+          <button id="sliding" aria-pressed="true">B · Sliding</button>
+        </div>
+      </div>
+      <div class="scene">
+        <svg id="stage" viewBox="0 0 600 365" role="img" aria-labelledby="poseTitle">
+          <title id="poseTitle">Side view of a runner with the support ankle marked</title>
+          <defs>
+            <pattern id="grid" width="35" height="35" patternUnits="userSpaceOnUse"><path d="M35 0H0V35" stroke="#283339" fill="none"/></pattern>
+          </defs>
+          <path fill="url(#grid)" d="M0 0H600V315H0Z"/>
+          <path d="M0 315H600M0 336H600M0 363H600" stroke="#37454c"/>
+          <g id="floor"></g>
+          <g id="poses"></g>
+          <g id="marker"></g>
+        </svg>
+        <div class="view-label mono">Side view</div>
+        <noscript>Enable JavaScript for the interactive stride.</noscript>
+      </div>
+      <div class="controls">
+        <div class="timeline">
+          <button id="play" aria-label="Play example"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill="currentColor" d="M4 2L16 9 4 16Z"/></svg></button>
+          <input type="range" min="0" max="24" value="18" id="frame" aria-label="Frame">
+          <output for="frame" id="counter" class="mono">18 / 24</output>
+        </div>
+        <div class="readout"><span>Ankle drift <strong id="drift">80 mm</strong></span>
+          <button id="copy">Copy frame link ↗</button>
+        </div>
+        <div id="feedback" role="status"></div>
+        <input hidden readonly aria-label="Frame link" id="url">
+      </div>
+    </div>
+  </section>
+  <section id="guide" class="chapter">
+    <div><div class="label">01 / Review guide</div><h2>Is the foot planted?</h2></div>
+    <div class="content">
+      <h3>Start with the contact</h3>
+      <p>Open <a href="?frame=6&amp;variant=B#demo">frame 6</a>. The cross on the floor marks the ankle’s starting position. Both versions have the same pose. Drag the timeline or focus it and use the arrow keys to advance one frame at a time.</p>
+      <h3>Compare the same instant</h3>
+      <p>At <a href="?frame=12&amp;variant=B#demo">frame 12</a>, B has moved 40 mm forward. At <a href="?frame=18&amp;variant=B#demo">frame 18</a>, the gap reaches 80 mm. Switch to A without changing frames. The ankle returns to the cross and the knee adjusts to keep the leg segments the same length.</p>
+      <h3>Share the observation</h3>
+      <p>Choose B and copy the frame link. It stores just the frame and variant. On a shared site, a reviewer can open the same view. For a useful report, add a sentence like this one.</p>
+      <blockquote>In B, the support ankle moves 80 mm from frame 6 to 18 while the sole stays flat. In A, it stays planted.</blockquote>
+      <details><summary>How the reading works</summary>
+        <p>This 2D example covers one support phase. The reading is the absolute horizontal displacement of the ankle from frame 0, with 1 drawing unit representing 6 mm. In B, a smooth curve adds the drift over frames 6–18. The faded poses show earlier samples of the same variant. Playback runs at 12 frames per second for inspection and pauses at frame 24.</p>
+        <p>The numbers are built into this example. In a real clip, a rolling foot can move the ankle without slipping. Check the heel and toe against the ground in world space, including actor movement. The 80 mm here is a deliberate error, not a general tolerance.</p>
+      </details>
+    </div>
+  </section>
+  <section id="roadmap" class="chapter">
+    <div><div class="label">02 / Roadmap</div><h2>Beyond the example</h2></div>
+    <div class="content">
+      <h3>Next · Review a character as you build it</h3>
+      <p>Start with a detailed, editable Blender model. Track its revision and compare GLB exports under the same lighting, camera and pose. Save both variants, file fingerprints, clip, time or event, selected joint, visible layers and a note. Reopen the bookmark on another machine and flag any mismatched files.</p>
+      <details><summary>What to inspect in each view</summary>
+        <p><b>Film close-up.</b> Compare facial proportions, hair, beard and finger articulation. Isolate one hand and keep the camera fixed across variants so a change in wrist position remains visible. Check garment attachments at rest and how fabric settles after a gesture.</p>
+        <p><b>Game view.</b> Replay the same movement at normal speed from an isometric camera. Check the silhouette, rhythm and foot contacts. Compare skeletons and mesh topology before matching bones or vertices across versions.</p>
+      </details>
+      <h3>Planned · Give agents the same controls</h3>
+      <p>Expose the viewer’s operations through a command line and a local Model Context Protocol (MCP) server. A reviewer should be able to ask an agent to open a bookmark and return a matching frame.</p>
+      <h3>Planned · Check a correction</h3>
+      <p>Compare the source clip, exported animation and in-engine playback. Track body direction and travel separately from heel and toe movement on the ground. Report intervals, units, missing samples and changes outside the edited region. Keep the animator’s visual assessment alongside the numbers.</p>
+    </div>
+  </section>
+</main>
+<footer><span>Motion Lab</span><a href="https://github.com/pbuda/motionlab">View on GitHub ↗</a></footer>
+</body>
+</html>
