@@ -1,4 +1,4 @@
-"""Original procedural mannequin. Generate two animated GLBs and a support plan."""
+"""Original procedural mannequin. Generate a motion pair, a revision and a support plan."""
 import argparse
 import hashlib
 import json
@@ -7,7 +7,7 @@ from math import acos, atan2, cos, sin, pi
 from pathlib import Path
 
 
-def build(reference=False):
+def build(reference=False, correction=False):
     data = bytearray()
     nodes, primitives, accessors, views, animations = [], [], [], [], []
     palette = [(0.8,0.87,0.9),(.055,.105,.17),(.97,.32,.05),(.01,.025,.05),(.04,.77,.94)]
@@ -132,6 +132,10 @@ def build(reference=False):
             rotate("upper_leg."+side, thighs)
             rotate("knee."+side, knees)
             rotate("foot."+side,[-a-b for a,b in zip(thighs,knees)])
+            if correction and not walking and side=="R":
+                # Bring the elbow forward as the hand rises and ease it back
+                # slightly later. Leave both endpoints and the other joints alone.
+                arms = [.04+.55*sin(pi*t)**2+.13*sin(pi*t)**2*sin(2*pi*(t-.5)) for t in steps]
             rotate("arm."+side, arms)
             if not walking and side=="R":
                 rotate("elbow.R",[.27+2.25*sin(pi*t)**2 for t in steps])
@@ -155,10 +159,15 @@ def generate(folder):
     current = build()
     (folder/"current.glb").write_bytes(current)
     (folder/"reference.glb").write_bytes(build(True))
+    correction = build(correction=True)
+    (folder/"correction.glb").write_bytes(correction)
     plan = dict(fps=30,glb_sha256=hashlib.sha256(current).hexdigest(),
                 clips=[dict(name="Walk",frames=30,loop=True,plants=[["L",0,15],["R",15,30]]),
                        dict(name="Salute",frames=30,loop=True,plants=[["L",0,30],["R",0,30]])])
     (folder/"plan.json").write_text(json.dumps(plan,indent=2),encoding="utf-8")
+    # The correction only touches the right arm, so the support schedule is unchanged.
+    plan["glb_sha256"] = hashlib.sha256(correction).hexdigest()
+    (folder/"correction.json").write_text(json.dumps(plan,indent=2),encoding="utf-8")
 
 
 if __name__=="__main__":

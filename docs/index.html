@@ -80,15 +80,19 @@
     </div>
   </section>
   <section id="codex" class="chapter">
-    <div><div class="label">02 / Local skill · 0.2</div><h2>Mark a pose in Codex</h2></div>
+    <div><div class="label">02 / Local skill · 0.3</div><h2>Mark a pose in Codex</h2></div>
     <div class="content">
       <h3>Pause and point</h3>
       <p>With the local Motion Lab skill installed, ask <code>$motionlab</code> to preview a skinned GLB in chat. Pause the animation, drag to orbit and scroll to zoom. Click a body part to mark it. Clicking also pauses playback. The label shows which joint influences that point most.</p>
       <h3>Describe the change</h3>
-      <p>Wait for <b>View saved</b>, then type your feedback. The next message can carry the clip, frame, A/B variant, camera and marker. Saving the view alone sends no message and leaves the source untouched.</p>
+      <p>Choose <b>Add note</b>, describe the change and select <b>Save note</b>. Mark up to eight places across clips. Each note stores its own pose, camera and point on the moving mesh. Use <b>Go to</b> to revisit a note, <b>Edit</b> to change its text or <b>Delete</b> to remove it.</p>
       <blockquote>Keep the hand at this height, but bring the marked elbow closer to the body.</blockquote>
       <h3>Check the same moment</h3>
       <p>Try the sample robot in <b>Salute</b>, variant B, with the <b>Isometric</b> camera. At frame 26, mark the right upper arm. Ask which part you selected. The agent should identify <code>arm.R</code> at 0.867 s. Switch A/B to compare the same point or choose <b>Clear</b> to remove it.</p>
+      <h3>Compare a correction</h3>
+      <p>The local <code>revise</code> command pairs a corrected export with the previous B, now A. Use <b>Single</b> to toggle poses, <b>Overlay</b> to see blue A over solid B, or <b>Split view</b> to see them side by side. In <b>Changes only</b>, orange marks movement of at least 2 mm on the sampled surface. Look at the robot’s right arm near frame 15.</p>
+      <h3>Tell the agent what to do next</h3>
+      <p>Select <b>Accept B</b> or <b>Revise B</b>. After <b>View saved</b>, type your feedback in chat. The next message can include the decision, notes and current view. Saving alone sends no message and leaves the source untouched. Each new correction starts with a fresh decision.</p>
       <details><summary>What if the agent sees a different frame?</summary>
         <p>Some clients omit the selection or include several previews. Use <b>Discuss frame</b> on the intended pose. If only <b>Frame data</b> is available, copy it into the same conversation. It includes clip and joint names and file fingerprints.</p>
         <p>The local <code>replay</code> command checks the selection against the original preview and verifies any supplied GLBs. If an export changed, generate a fresh view and mark the point again. Keep private previews and selections out of public reports.</p>
@@ -99,7 +103,7 @@
     <div><div class="label">03 / Roadmap</div><h2>Beyond the example</h2></div>
     <div class="content">
       <h3>Next · Review a character as you build it</h3>
-      <p>Connect each GLB export to its editable Blender revision. Extend the saved view with visible layers and a reviewer’s note. Compare different meshes under the same lighting, camera and pose.</p>
+      <p>Connect each GLB export to its editable Blender revision. Add layer visibility to saved annotations. Compare different meshes under the same lighting, camera and pose.</p>
       <details><summary>What to inspect in each view</summary>
         <p><b>Film close-up.</b> Compare facial proportions, hair, beard and finger articulation. Isolate one hand and keep the camera fixed across variants so a change in wrist position remains visible. Check garment attachments at rest and how fabric settles after a gesture.</p>
         <p><b>Game view.</b> Replay the same movement at normal speed from an isometric camera. Check the silhouette, rhythm and foot contacts. Compare skeletons and mesh topology before matching bones or vertices across versions.</p>

@@ -9,7 +9,7 @@ import struct
 import sys
 import zlib
 
-from pack import assemble, check, load, tracks
+from pack import assemble, check, geometry, load, tracks
 from review import selection
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
@@ -37,6 +37,43 @@ def write_preview(args, page):
         out.write(page)
 
 
+def revise(args):
+    """Keep the original B as A. A correction can only replace motion."""
+    old, packed, start, _ = selection(args)
+    original, candidate = load(args.glb), load(args.candidate)
+    grid = old["gridMM"]
+    fps = old.get("fps") or old["clips"][0]["frames"]/old["clips"][0]["seconds"]
+    root = old["root"]
+    check(all(json.loads(json.dumps(original[k]))==old[k] for k in ("rig","mapping","inv")),
+          "Original rig differs from preview")
+    meta = json.loads(args.metadata.read_text(encoding="utf-8-sig")) if args.metadata else {}
+    names = [c["name"] for c in old["clips"]]
+    info, data, report = assemble(candidate,original,meta,names,fps,grid,old["rig"][root]["name"])
+    check(info["root"]==root and all(a["frames"]==b["frames"]
+          for a,b in zip(info["clips"],old["clips"])), "Sampling changed since review")
+    geom = geometry(original,grid/1000)[0]
+    check(packed.startswith(geom) and data.startswith(geom) and old["colors"]==info["colors"],
+          "Preview mesh or material changed. Create a fresh review.")
+    if grid:
+        check(geometry(original,0)[0]==geometry(candidate,0)[0],
+              "Original mesh changed under clustering. Create a fresh review.")
+    for a,b in zip(info["clips"],old["clips"]):
+        a["loop"]=b["loop"]
+        a["label"]=b["label"]
+    info.update(reviewVersion=3,fps=fps,gridMM=grid,trackA=True,
+                start=dict(frame=start["frame"],view=start["view"],variant="B"))
+    # Keep the annotations on the shared surface. The old A is no longer
+    # in this pair. All notes now navigate to the baseline (previous B).
+    for note in start["notes"]:
+        note.update(variant="A",mode="single")
+    start.update(variant="B",decision=None,paused=not args.play)
+    page = render(info,data,args.standalone,start)
+    write_preview(args,page)
+    return dict(**report,source=info["sha"],reference=info["reference"],bytes=len(page),
+                output=str(args.output),motion=start["motion"],frame=start["frame"],
+                annotations=len(start["notes"]),decision=None)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -61,7 +98,19 @@ def main():
     replay.add_argument("--reference",type=Path,help="Verify the reference GLB hash")
     replay.add_argument("--standalone",action="store_true")
     replay.add_argument("-o","--output",type=Path,help="Omit to validate and report only")
+    update = sub.add_parser("revise",help="Compare a corrected GLB with the reviewed B at the saved pose")
+    update.add_argument("preview",type=Path)
+    update.add_argument("--state",type=Path,required=True)
+    update.add_argument("--glb",type=Path,required=True,help="Original B export")
+    update.add_argument("--reference",type=Path,help="Verify old A if supplied")
+    update.add_argument("--candidate",type=Path,required=True,help="New motion on the identical mesh")
+    update.add_argument("--metadata",type=Path,help="Optional support plan for the candidate")
+    update.add_argument("--play",action="store_true",help="Play from the saved frame instead of holding it")
+    update.add_argument("--standalone",action="store_true")
+    update.add_argument("-o","--output",type=Path,required=True)
     args = parser.parse_args()
+    if args.command=="revise":
+        return revise(args)
     if args.command=="replay":
         info, data, start, report = selection(args)
         if args.output:
@@ -84,7 +133,8 @@ def main():
                  and any(part in camera.lower() for part in ("hand","wrist"))]
         check(len(hands)==1,"Unknown or ambiguous camera")
         camera = f"joint-{hands[0]}"
-    info["reviewVersion"] = 2
+    info["reviewVersion"] = 3
+    info["fps"] = report["fps"]
     info["gridMM"] = args.grid_mm
     info["start"] = dict(frame=args.frame,view=camera,variant=args.variant)
     page = render(info,data,args.standalone)

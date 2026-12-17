@@ -4,7 +4,7 @@
 
 Motion Lab is a project for artists and software agents building and reviewing 3D characters. The goal is to compare an editable, film-quality character with its game variants in the same pose, lighting and camera. Can a teammate reopen the exact moment when a sleeve catches a thumb or a foot starts to slide?
 
-**Local preview · 0.2** — Generate an interactive WebGL 2 character review from a skinned GLB and [reopen a paused view from chat](#point-to-a-pose-in-chat). The local skill and CLI work offline. The public website still demonstrates a synthetic 2D stride. A live MCP server and scene editing are future work.
+**Local preview · 0.3** — [Mark a pose in chat](#point-to-a-pose-in-chat), [add spatial notes and compare a correction](#review-a-correction). The skill and CLI work offline. The public website demonstrates a synthetic 2D stride. A live MCP server and direct scene editing are future work.
 
 ## Try the 3D viewer locally
 
@@ -17,7 +17,7 @@ python -B skills/motionlab/scripts/motionlab.py preview local/current.glb --stan
 python -B skills/motionlab/scripts/motionlab.py preview local/current.glb --metadata local/plan.json --reference local/reference.glb --standalone -o local/pair.html
 ```
 
-Open `local/pair.html` to orbit, zoom and compare the two animations. Pause Walk and step across frames 14–16 to see the planned support switch. Toggle **B · Current** to review A on the same mesh. To reopen a specific sample, add `--clip Walk --frame 15 --camera feet --variant A` and choose a new output name. Outputs are self-contained and include a copy of the visual data. Handle them like the original models.
+Open `local/pair.html` to orbit, zoom and compare the two animations. Pause Walk and step across frames 14–16 to see the planned support switch. Toggle **B · After** to review A on the same mesh. To reopen a specific sample, add `--clip Walk --frame 15 --camera feet --variant A` and choose a new output name. Outputs are self-contained and include a copy of the visual data. Handle them like the original models.
 
 ### Use from another project
 
@@ -33,7 +33,7 @@ Pause, drag to orbit and scroll to zoom. Click a body part to pause and mark a p
 
 After **View saved**, type your feedback in chat. The client can attach the latest selection to your message. Saving a view does not send a message or stream the screen. If the selection is missing, **Discuss frame** requests a review with the frame data. Offline, use **Frame data** and paste the selection into chat. It contains clip and joint names, file hashes and camera values. Keep private reviews in the intended conversation.
 
-**Try it with the sample robot.** Select **Salute**, **B · Current** and **Isometric**. Pause at frame 26 and mark the robot’s right upper arm. Ask “Which part am I pointing to?” In a verified Codex session, the next message carried the paused pose at 0.867 s and the marker on `arm.R`. You can now describe the correction without repeating the frame or camera. A selection alone never edits the character.
+**Try it with the sample robot.** Select **Salute**, **B · After** and **Isometric**. Pause at frame 26 and mark the robot’s right upper arm. Ask “Which part am I pointing to?” In a verified Codex session, the next message carried the paused pose at 0.867 s and the marker on `arm.R`. You can now describe the correction without repeating the frame or camera. A selection alone never edits the character.
 
 **If several previews are open**, the message can include older views too. Match the selection to its original preview before applying feedback. Use **Discuss frame** on the intended view if the choice is unclear.
 
@@ -45,11 +45,34 @@ python -B skills/motionlab/scripts/motionlab.py replay local/pair.html --state l
 
 Omit `-o` for a JSON report only. Use `--state -` to read JSON from standard input. Replay checks the preview identity, paused pose and marker against the packed data. It verifies each supplied GLB by SHA-256. A changed input requires a new review. The point belongs to the displayed mesh, which may have been simplified. The camera and frame can be restored without any source files.
 
+## Review a correction
+
+1. In the sample pair, click the right arm in **Salute**. Choose **Add note**, type “Bring the elbow forward as the hand rises” and choose **Save note**. Mark a second point in another frame. Numbered marks follow the mesh throughout their clip, including when a surface turns away. The list retains notes from other clips. **Clear** removes the active selection. **Delete** removes a saved note.
+2. Choose **Go to 1** to restore the pose and camera. **Edit** changes the text and keeps the original point. Save up to eight notes of 240 characters each within the host’s state limit. Only saved notes are shared. Keep them free of secrets. Use **Discuss frame** or copy **Frame data** if the next message omits the notes.
+3. Save **Frame data** from the original pair as `local/selection.json`. The sample generator includes a separate correction to the right upper arm. Compare that export with the reviewed B using the following command.
+
+```sh
+python -B skills/motionlab/scripts/motionlab.py revise local/pair.html --state local/selection.json --glb local/current.glb --candidate local/correction.glb --metadata local/correction.json --standalone -o local/revision.html
+```
+
+Open `local/revision.html`. The previous B is now **A · Before** and the correction is **B · After**. The revision opens paused on the reviewed frame. Add `--play` to play from there. Inspect Salute near frame 15. The right elbow moves forward, while Walk stays unchanged.
+
+| Mode | How to read it |
+| --- | --- |
+| Single | Toggle A/B in place with a shared camera and clock. |
+| Overlay | Blue shows A over solid B. Click to mark B. |
+| Split view | A on the left and B on the right. Click either side to choose the pose for a note. |
+| Changes only | Orange shows B where interpolated vertex displacement from A reaches 2 mm. An empty view can mean no visible movement above the threshold. This compares sampled surfaces, including motion inherited from parent joints. |
+
+**Accept B** and **Revise B** record a decision for B in the review. Click again to clear it. Neither action updates files or sends a message. The agent can inspect the decision and each note with `replay`. Give the agent the intended change in chat and work on a separate export.
+
+**Transfer limits.** The CLI verifies the original B hash, rig, packed mesh, materials and clip timing. It preserves the orbit, zoom, clock, floor offset and surface points. The new comparison tracks A. All carried notes now open on A (previous B) in Single mode. Keep the prior review to revisit its older A. The decision resets for each candidate. Supply the candidate’s own support plan or expect unknown support. If the mesh or timing changes, make a fresh review. The command consumes an existing corrected GLB and leaves both inputs untouched.
+
 ### What the preview represents
 
 - One shared skin with up to 200 joints, triangle primitives, normals, up to four influences and local TRS channels. Each channel is sampled on its own key times using STEP, LINEAR or CUBICSPLINE interpolation. The preview uses a common playback rate, 30 fps by default. Supply `--fps` or a matching plan for another rate.
 - The renderer uses base colors and metallic factors. It omits textures and simulation. It quantizes weights, normals and motion. Optional grid clustering merges vertices per primitive and dominant joint. It can change the silhouette. Unsupported inputs include sparse accessors, morph targets, additional skins and required extensions.
-- A/B requires the same joint layout, bind transforms, clip names and durations. Both variants use the current mesh. Tracking, speed and camera follow B to preserve visual differences. Use `--root NAME` for an ambiguous tracking joint.
+- A/B requires the same joint layout, bind transforms, clip names and durations. Both variants use the current mesh. The shared camera and ground follow B for a preview and the original motion A for a revision. Use `--root NAME` for an ambiguous tracking joint.
 - The support plan is optional. Its windows are inclusive, and `frames` is the final sample index. Missing windows are unknown. The plan applies only to B. The [marker auditor](skills/motionlab/scripts/audit_motion.py) separately checks world-space samples supplied as JSON. It does not derive foot contacts from the preview.
 
 ### Verification
@@ -62,7 +85,7 @@ The GLB reader, sampling, compact motion encoding, WebGL preview and marker chec
 
 1. Keep the high-detail Blender source editable. Track which revision produced each export, including GLB previews.
 2. Compare the face, hair, hands and clothing in a locked close-up. Switch to the game camera to check silhouette, gesture timing and ground contact.
-3. Extend paused reviews with visible layers, a note and a link to the editable source. Expose the same operations through MCP.
+3. Extend annotated reviews with visible layers and a link to the editable source. Expose the same operations through MCP.
 
 ## Try the public 2D example
 

@@ -1,7 +1,7 @@
 {
   "name": "motionlab",
-  "version": "0.2.0",
-  "description": "Review animated GLB characters in Codex with an offline WebGL viewer and local marker checks.",
+  "version": "0.3.0",
+  "description": "Annotate animated GLB characters in 3D, compare motion corrections and replay a review in Codex.",
   "skills": "./skills/",
   "interface": {
     "displayName": "Motion Lab",

@@ -69,7 +69,7 @@ class PreviewTests(unittest.TestCase):
         self.preview("review.html",*self.full)
         page = (self.folder/"review.html").read_bytes()
         info, _ = unpack(page)
-        state = dict(version=2,preview=re.search(rb'id="motion-([0-9a-f]+)"',page)[1].decode(),
+        state = dict(version=3,preview=re.search(rb'id="motion-([0-9a-f]+)"',page)[1].decode(),
                      source=info["sha"],reference=info["reference"],paused=True,
                      frame=15,frames=30,seconds=.5,view="iso",motion="Walk",variant="B",
                      turn=1.22,tilt=.3,zoom=2,offset=[0,-.04],viewport=[800,480])
@@ -95,10 +95,41 @@ class PreviewTests(unittest.TestCase):
                 ({"frame":16},"timestamp"), ({"frame":-1},"bounds"),
                 ({"tilt":-1},"orbit"), ({"zoom":5},"zoom"), ({"view":"unknown"},"camera"),
                 ({"offset":[2,0]},"offset"), ({"viewport":[1,0]},"viewport"),
+                ({"mode":"bogus"},"comparison"), ({"variant":"A","mode":"changes"},"comparison"),
+                ({"decision":"publish"},"decision"), ({"notes":[{}]*9},"Maximum"),
+                ({"notes":[{"text":"no pin"}]},"surface"),
+                ({"notes":[{"pin":{"triangle":0},"text":"x"*241}]},"240"),
+                ({"notes":[dict(state,pin={"triangle":0},text="test",frame=31)]},"bounds"),
                 ({"pin":{"triangle":0,"bary":[1,1,1]}},"surface"),
                 ({"pin":{"triangle":0,"bary":[1,0,0],"jointIndex":0,"joint":"fake"}},"joint")]:
             with self.subTest(changes=changes):
                 self.assertIn(expected,replay(changes,2)["error"])
+
+    def test_revise_checks_mesh_and_resets_decision(self):
+        self.preview("v3.html","--grid-mm","8",*self.full)
+        page = (self.folder/"v3.html").read_bytes()
+        info,_ = unpack(page)
+        state = dict(version=3,preview=re.search(rb'id="motion-([0-9a-f]+)"',page)[1].decode(),
+                     source=info["sha"],reference=info["reference"],paused=True,mode="overlay",
+                     frame=15,frames=30,seconds=.5,view="iso",motion="Salute",variant="B",
+                     turn=1.22,tilt=.3,zoom=2,offset=[0,0],viewport=[800,480],decision="accept")
+        (self.folder/"rev.json").write_text(json.dumps(state))
+        def revise(path, status):
+            return json.loads(run(self.folder,self.cli,"revise","v3.html","--state","rev.json",
+                              "--glb",self.current,"--candidate",path,"-o","new.html",status=status))
+        blob = bytearray((self.folder/"sample/correction.glb").read_bytes())
+        offset = 28+struct.unpack_from("<I",blob,12)[0]
+        struct.pack_into("<f",blob,offset,.0001)
+        (self.folder/"changed.glb").write_bytes(blob)
+        self.assertIn("mesh",revise("changed.glb",2)["error"])
+        self.assertFalse((self.folder/"new.html").exists())
+        report = revise("sample/correction.glb",0)
+        self.assertIsNone(report["decision"])
+        self.assertEqual(report["reference"],info["sha"])
+        self.assertEqual(report["frame"],15)
+        new,_ = unpack((self.folder/"new.html").read_bytes())
+        self.assertTrue(new["trackA"])
+        self.assertIsNone(new["clips"][0]["plants"])
 
     def test_clustering_and_standalone(self):
         r = self.preview("reduced.html","--grid-mm","40","--standalone")

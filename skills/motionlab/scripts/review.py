@@ -74,7 +74,8 @@ def selection(args):
     check(isinstance(state,dict), "Missing frame data")
     info, data, key = read_preview(args.preview)
     check(state.get("preview")==key, "Selection belongs to another preview")
-    check(info.get("reviewVersion")==2 and state.get("version")==2,
+    check(info.get("reviewVersion") in (2,3) and state.get("version") in (2,3)
+          and state["version"]>=info["reviewVersion"],
           "Unconfirmed legacy selection. Pause in an updated viewer.")
     check(state.get("paused") is True, "Playback is moving. Pause or use Discuss frame.")
     check(state.get("source")==info["sha"] and state.get("reference")==info["reference"],
@@ -83,6 +84,29 @@ def selection(args):
         if path:
             check(hashlib.sha256(path.read_bytes()).hexdigest()==digest,
                   "Input GLB has changed since this preview")
+    start, camera, planned = validate_view(info, data, state)
+    notes = state.get("notes",[])
+    check(isinstance(notes,list) and len(notes)<=8, "Maximum 8 annotations")
+    start["notes"] = []
+    for note in notes:
+        check(isinstance(note,dict) and note.get("pin"), "Annotation needs a surface point")
+        text = note.get("text")
+        check(isinstance(text,str) and text.strip() and len(text.encode("utf-16-le"))<=480,
+              "Annotation needs 1 to 240 characters")
+        item, _, _ = validate_view(info, data, note)
+        item.pop("paused")
+        start["notes"].append(dict(**item,text=text))
+    decision = state.get("decision")
+    check(decision is None or (info["reference"] and decision in ("accept","revise")),
+          "Invalid decision for variant B")
+    start["decision"] = decision
+    report = dict(preview=key,source=info["sha"],reference=info["reference"],camera=camera,
+                  verifiedCurrent=bool(args.glb),verifiedReference=bool(args.reference),
+                  plannedSupport=planned,gridMM=info["gridMM"],**start)
+    return info, data, start, report
+
+
+def validate_view(info, data, state):
     clip = next((c for c in info["clips"] if c["name"]==state.get("motion")),None)
     check(clip, "Unknown motion")
     f = state.get("frame")
@@ -93,6 +117,10 @@ def selection(args):
           "Frame and timestamp disagree")
     variant = state.get("variant")
     check(variant=="B" or (variant=="A" and info["reference"]), "Unknown variant")
+    mode = state.get("mode","single")
+    check(mode=="single" or (info["reference"] and
+          (mode=="split" or (variant=="B" and mode in ("overlay","changes")))),
+          "Invalid comparison mode")
     cameras = {"full":"Full body","feet":"Footwork","side":"Side","iso":"Isometric"}
     for i,n in enumerate(info["rig"]):
         if re.search("hand|wrist",n["name"],re.I):
@@ -109,6 +137,7 @@ def selection(args):
           and all(type(x) is int and 0<x<=32768 for x in viewport), "Invalid viewport")
     hit = state.get("pin")
     if hit is not None:
+        check(isinstance(hit,dict), "Invalid surface point")
         _,ni = struct.unpack_from("<II",data)
         tri,bary,joint = hit.get("triangle"),hit.get("bary"),hit.get("jointIndex")
         check(type(tri) is int and 0<=tri<ni//3 and isinstance(bary,list) and len(bary)==3
@@ -121,10 +150,8 @@ def selection(args):
     if variant=="B" and clip["plants"] is not None:
         planned = [side for side,start,end in clip["plants"] if start<=f<=end]
     # Use only validated values from model-visible data.
-    start = dict(motion=clip["name"],frame=f,seconds=seconds,view=view,variant=variant,
+    start = dict(motion=clip["name"],frame=f,frames=clip["frames"],seconds=seconds,view=view,variant=variant,
                  turn=state["turn"],tilt=state["tilt"],zoom=state["zoom"],offset=offset,
                  quarter=state.get("quarter") is True,paused=True,viewport=viewport,pin=hit)
-    report = dict(preview=key,source=info["sha"],reference=info["reference"],camera=cameras[view],
-                  verifiedCurrent=bool(args.glb),verifiedReference=bool(args.reference),
-                  plannedSupport=planned,gridMM=info["gridMM"],**start)
-    return info, data, start, report
+    start["mode"] = mode
+    return start, cameras[view], planned

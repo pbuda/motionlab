@@ -12,7 +12,9 @@ h2 { margin:0 auto 0 0; letter-spacing:-.04em }
 .viz-controls label {flex:1}
 button,select { color:inherit; font:inherit; padding:7px 12px; background:var(--card); border:1px solid #46545a; border-radius:8px; cursor:pointer }
 button[aria-pressed=true],.btn-primary { background:var(--primary); color:var(--primary-foreground) }
-select,input { display:block; width:100%; min-width:0; accent-color:var(--primary) }
+select,input,textarea { box-sizing:border-box;display:block; width:100%; min-width:0; accent-color:var(--primary) }
+input[type=text],textarea { font:inherit;padding:8px }
+.viz-controls label { min-width:min(160px,100%) }
 .tabular-nums { font-variant-numeric:tabular-nums }
 </style>
 </head>
