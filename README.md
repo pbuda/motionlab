@@ -4,7 +4,7 @@
 
 Motion Lab is a project for artists and software agents building and reviewing 3D characters. The goal is to compare an editable, film-quality character with its game variants in the same pose, lighting and camera. Can a teammate reopen the exact moment when a sleeve catches a thumb or a foot starts to slide?
 
-**Local preview · 0.1** — Generate an interactive WebGL 2 character review directly from a skinned GLB. The local skill and CLI work offline. The public website still demonstrates a synthetic 2D stride. A live MCP server and scene editing are future work.
+**Local preview · 0.2** — Generate an interactive WebGL 2 character review from a skinned GLB and reopen a paused view from chat. The local skill and CLI work offline. The public website still demonstrates a synthetic 2D stride. A live MCP server and scene editing are future work.
 
 ## Try the 3D viewer locally
 
@@ -27,17 +27,30 @@ In a new Codex session with the skill available, ask `$motionlab` to review your
 
 From any directory, use the absolute path to the installed `scripts/motionlab.py`. Omitting `--standalone` produces an inline fragment under 1,000,000 bytes. Select clips first, then consider `--grid-mm 8` or a larger value. Dense geometry, thin details and fingers are best reviewed with the unclustered standalone version.
 
+### Point to a pose in chat
+
+Pause, drag to orbit and scroll to zoom. Click a body part to pause and mark a point on its surface. The label shows the joint with the strongest influence there. Switch A/B to follow the same point or use **Clear** to remove it. Changing clips clears the marker.
+
+After **View saved**, type your feedback in chat. The client can attach the latest selection to your message. Saving a view does not send a message or stream the screen. If the selection is missing, **Discuss frame** requests a review with the frame data. Offline, use **Frame data** and paste the selection into chat. It contains clip and joint names, file hashes and camera values. Keep private reviews in the intended conversation.
+
+To reproduce a review, keep the original HTML and save the frame data as `local/selection.json`. This example uses the standalone pair above.
+
+```sh
+python -B skills/motionlab/scripts/motionlab.py replay local/pair.html --state local/selection.json --glb local/current.glb --reference local/reference.glb --standalone -o local/paused.html
+```
+
+Omit `-o` for a JSON report only. Use `--state -` to read JSON from standard input. Replay checks the preview identity, paused pose and marker against the packed data. It verifies each supplied GLB by SHA-256. A changed input requires a new review. The point belongs to the displayed mesh, which may have been simplified. The camera and frame can be restored without any source files.
+
 ### What the preview represents
 
 - One shared skin with up to 200 joints, triangle primitives, normals, up to four influences and local TRS channels. Each channel is sampled on its own key times using STEP, LINEAR or CUBICSPLINE interpolation. The preview uses a common playback rate, 30 fps by default. Supply `--fps` or a matching plan for another rate.
 - The renderer uses base colors and metallic factors. It omits textures and simulation. It quantizes weights, normals and motion. Optional grid clustering merges vertices per primitive and dominant joint. It can change the silhouette. Unsupported inputs include sparse accessors, morph targets, additional skins and required extensions.
 - A/B requires the same joint layout, bind transforms, clip names and durations. Both variants use the current mesh. Tracking, speed and camera follow B to preserve visual differences. Use `--root NAME` for an ambiguous tracking joint.
 - The support plan is optional. Its windows are inclusive, and `frames` is the final sample index. Missing windows are unknown. The plan applies only to B. The [marker auditor](skills/motionlab/scripts/audit_motion.py) separately checks world-space samples supplied as JSON. It does not derive foot contacts from the preview.
-- The embedded view can save a selection and offer **Discuss frame** when the host exposes the corresponding functions. The CLI works independently. There is no live connection back to the source file.
 
 ### Verification
 
-Run `python -B -m unittest discover -s tests` for the offline CLI, installer, negative controls and marker checks. The optional `node tests/viewer.cjs` test needs Playwright available to Node and Chrome installed. It exercises WebGL, transport controls, the loop seam, camera changes, same-frame A/B and simulated host callbacks.
+Run `python -B -m unittest discover -s tests` for the offline CLI, installer, negative controls and marker checks. The optional `node tests/viewer.cjs` test needs Playwright available to Node and Chrome installed. It exercises WebGL, transport controls, the loop seam, camera changes, same-frame A/B, simulated host callbacks and a pixel comparison after replay.
 
 The GLB reader, sampling, compact motion encoding, WebGL preview and marker checks were adapted from internal animation research. The example generator builds original geometry and motion from code. No game files or third-party viewer runtime are bundled. Distribution terms still need review.
 

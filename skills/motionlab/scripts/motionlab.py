@@ -7,23 +7,34 @@ import json
 from pathlib import Path
 import struct
 import sys
+import zlib
 
 from pack import assemble, check, load, tracks
+from review import selection
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 LIMIT = 1_000_000
 
 
-def render(info, data, standalone=False):
+def render(info, data, standalone=False, start=None):
     header = json.dumps(info, ensure_ascii=True, separators=(",", ":"), allow_nan=False).encode()
     payload = struct.pack("<I", len(header)) + header + data
     encoded = base64.b64encode(gzip.compress(payload, compresslevel=6, mtime=0)).decode()
     key = hashlib.sha256(payload).hexdigest()[:16]
     template = (ASSETS/"viewer.html").read_text(encoding="utf-8")
     page = template.replace("__KEY__",key).replace("__DATA__",encoded)
+    page = page.replace("__START__", json.dumps(start,ensure_ascii=True,allow_nan=False).replace("<","\\u003c"))
     if standalone:
         page = (ASSETS/"page.html").read_text(encoding="utf-8").replace("__VIEWER__",page)
     return page.encode("utf-8")
+
+
+def write_preview(args, page):
+    check(args.standalone or len(page)<LIMIT,
+          f"Inline preview is {len(page)} bytes. Use --clip, increase --grid-mm or request --standalone.")
+    check(args.output.suffix.lower()==".html","Choose an .html output")
+    with args.output.open("xb") as out:
+        out.write(page)
 
 
 def main():
@@ -43,7 +54,21 @@ def main():
     p.add_argument("--variant",choices=["A","B"],default="B")
     p.add_argument("--grid-mm",type=float,default=0,help="Optional vertex clustering cell size in mm")
     p.add_argument("--standalone",action="store_true",help="Complete offline HTML, no inline size cap")
+    replay = sub.add_parser("replay",help="Validate and reopen a paused chat selection")
+    replay.add_argument("preview",type=Path,help="Original local Motion Lab HTML")
+    replay.add_argument("--state",type=Path,required=True,help="Selection JSON file or - for stdin")
+    replay.add_argument("--glb",type=Path,help="Verify the current GLB hash")
+    replay.add_argument("--reference",type=Path,help="Verify the reference GLB hash")
+    replay.add_argument("--standalone",action="store_true")
+    replay.add_argument("-o","--output",type=Path,help="Omit to validate and report only")
     args = parser.parse_args()
+    if args.command=="replay":
+        info, data, start, report = selection(args)
+        if args.output:
+            page = render(info,data,args.standalone,start)
+            write_preview(args,page)
+            report.update(bytes=len(page),output=str(args.output))
+        return report
     model = load(args.glb)
     if args.command=="inspect":
         return dict(sha256=model["sha"],joints=[model["rig"][j]["name"] for j in model["mapping"]],
@@ -59,13 +84,11 @@ def main():
                  and any(part in camera.lower() for part in ("hand","wrist"))]
         check(len(hands)==1,"Unknown or ambiguous camera")
         camera = f"joint-{hands[0]}"
+    info["reviewVersion"] = 2
+    info["gridMM"] = args.grid_mm
     info["start"] = dict(frame=args.frame,view=camera,variant=args.variant)
     page = render(info,data,args.standalone)
-    check(args.standalone or len(page)<LIMIT,
-          f"Inline preview is {len(page)} bytes. Use --clip, increase --grid-mm or request --standalone.")
-    check(args.output.suffix.lower()==".html","Choose an .html output")
-    with args.output.open("xb") as out:
-        out.write(page)
+    write_preview(args,page)
     return dict(**report,sha256=info["sha"],reference=info["reference"],bytes=len(page),
                 output=str(args.output),clips=[c["name"] for c in info["clips"]],
                 support={c["name"]:("planned" if c["plants"] is not None else "unknown") for c in info["clips"]},
@@ -75,6 +98,6 @@ def main():
 if __name__=="__main__":
     try:
         print(json.dumps(main()))
-    except (OSError,ValueError,TypeError,KeyError,IndexError,struct.error,OverflowError,AttributeError) as error:
+    except (OSError,ValueError,TypeError,KeyError,IndexError,struct.error,OverflowError,AttributeError,EOFError,zlib.error) as error:
         print(json.dumps(dict(error=str(error) or "Invalid input")),file=sys.stderr)
         sys.exit(2)

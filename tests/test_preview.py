@@ -65,6 +65,41 @@ class PreviewTests(unittest.TestCase):
         self.assertEqual(info["clips"][0]["plants"],[["L",0,15],["R",15,30]])
         self.assertEqual(info["clips"][0]["frames"],30)
 
+    def test_paused_selection(self):
+        self.preview("review.html",*self.full)
+        page = (self.folder/"review.html").read_bytes()
+        info, _ = unpack(page)
+        state = dict(version=2,preview=re.search(rb'id="motion-([0-9a-f]+)"',page)[1].decode(),
+                     source=info["sha"],reference=info["reference"],paused=True,
+                     frame=15,frames=30,seconds=.5,view="iso",motion="Walk",variant="B",
+                     turn=1.22,tilt=.3,zoom=2,offset=[0,-.04],viewport=[800,480])
+
+        def replay(fields, status=0, glb=self.current):
+            payload = {"modelContent":dict(state,**fields)}
+            (self.folder/"state.json").write_text(json.dumps(payload),encoding="utf-8")
+            return json.loads(run(self.folder,self.cli,"replay","review.html","--state","state.json",
+                                  "--glb",glb,status=status))
+
+        report = replay({"plannedSupport":["R"],"camera":"ignored"})
+        self.assertEqual(report["plannedSupport"],["L","R"])
+        self.assertEqual(report["camera"],"Isometric")
+        self.assertEqual(report["offset"],[0,-.04])
+        self.assertTrue(report["verifiedCurrent"])
+        self.assertFalse(report["verifiedReference"])
+        self.assertNotIn("output",report)
+        self.assertIsNone(replay({"variant":"A"})["plannedSupport"])
+        self.assertIn("changed",replay({},2,"sample/reference.glb")["error"])
+        for changes, expected in [
+                ({"version":1},"legacy"), ({"paused":False},"moving"),
+                ({"preview":"other"},"another preview"), ({"source":"changed"},"hashes"),
+                ({"frame":16},"timestamp"), ({"frame":-1},"bounds"),
+                ({"tilt":-1},"orbit"), ({"zoom":5},"zoom"), ({"view":"unknown"},"camera"),
+                ({"offset":[2,0]},"offset"), ({"viewport":[1,0]},"viewport"),
+                ({"pin":{"triangle":0,"bary":[1,1,1]}},"surface"),
+                ({"pin":{"triangle":0,"bary":[1,0,0],"jointIndex":0,"joint":"fake"}},"joint")]:
+            with self.subTest(changes=changes):
+                self.assertIn(expected,replay(changes,2)["error"])
+
     def test_clustering_and_standalone(self):
         r = self.preview("reduced.html","--grid-mm","40","--standalone")
         self.assertLess(r["triangles"],r["original_triangles"])

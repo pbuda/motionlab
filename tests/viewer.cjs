@@ -27,6 +27,10 @@ async function test(){
     assert.equal(await p.locator('#ml-earlier').isVisible(),false)
     assert.equal(await p.locator('.ml-stance span').textContent(),'Support unknown')
     await p.waitForFunction(()=>Number(document.querySelector('#ml-frame').value)>0)
+    await p.locator('#ml-discuss').click()
+    const manual=JSON.parse(await p.locator('textarea').inputValue())
+    assert.equal(manual.paused,true)
+    assert.equal(manual.plannedSupport,null)
     await p.addInitScript(()=>{
       const uniform = WebGL2RenderingContext.prototype.uniform2f
       WebGL2RenderingContext.prototype.uniform2f=function(location,x,z){
@@ -52,7 +56,8 @@ async function test(){
     await setFrame(1)
     await p.evaluate(()=>{
       const s=structuredClone(window.currentSelection)
-      s.privateContent.offset=[0,-.04]
+      s.modelContent.offset=[0,-.04]
+      s.modelContent.revision++
       window.dispatchEvent(new CustomEvent('openai:set_globals',{detail:{globals:{widgetState:s}}}))
     })
     await p.waitForFunction(()=>window.travelZ<-.07)
@@ -93,11 +98,71 @@ async function test(){
     const selected=await p.evaluate(()=>window.currentSelection)
     assert.equal(selected.modelContent.frame,12)
     assert.equal(selected.modelContent.motion,'Salute')
+    assert.equal(selected.modelContent.paused,true)
+    assert.equal(selected.modelContent.camera,'hand.R')
+    assert(selected.modelContent.zoom>1)
     assert.match(await p.evaluate(()=>window.requestedReview.prompt),/"frame":12/)
     await setFrame(18)
     await p.evaluate(s=>window.dispatchEvent(new CustomEvent('openai:set_globals',
       {detail:{globals:{widgetState:s}}})),selected)
+    assert.equal(await frame.inputValue(),'18','Ignore delayed host echo of frame 12')
+    await p.evaluate(s=>{
+      s.modelContent.revision=window.currentSelection.modelContent.revision+1
+      window.dispatchEvent(new CustomEvent('openai:set_globals',{detail:{globals:{widgetState:s}}}))
+    },selected)
     await p.waitForFunction(()=>document.querySelector('#ml-frame').value==='12')
+    await p.locator('#ml-angle').selectOption('full')
+    await p.locator('#ml-take').selectOption('Walk')
+    await setFrame(15)
+    const box=await canvas.boundingBox()
+    const cx=box.x+box.width/2,cy=box.y+box.height/2
+    await p.mouse.click(cx,cy-box.height*.16)
+    await p.locator('.ml-pin').waitFor({state:'visible'})
+    const state=()=>p.evaluate(()=>window.currentSelection.modelContent)
+    const marked=await state()
+    assert.equal(marked.pin.joint,'chest')
+    assert.deepEqual(marked.plannedSupport,['L','R'])
+    assert.equal(marked.paused,true)
+    await p.mouse.move(cx,cy)
+    await p.mouse.down()
+    await p.mouse.move(cx+60,cy+18)
+    await p.mouse.up()
+    await p.mouse.wheel(0,-95)
+    await p.waitForFunction(()=>window.currentSelection.modelContent.zoom>1)
+    const review=await state()
+    assert.deepEqual(review.pin,marked.pin)
+    assert.notEqual(review.turn,marked.turn)
+    assert.notEqual(review.tilt,marked.tilt)
+    assert.equal(review.frame,marked.frame)
+    assert.equal(review.variant,'B')
+    assert.equal(review.motion,'Walk')
+    await p.getByText('View saved',{exact:true}).waitFor()
+    const image=await canvas.screenshot()
+    const marker=await p.locator('.ml-pin').boundingBox()
+    assert.equal(marker.width>0,true)
+    fs.writeFileSync(path.join(dir,'selected.json'),JSON.stringify({state:review}))
+    const report=JSON.parse(python('motionlab.py','replay','pair.html','--state','selected.json',
+      '--glb','sample/current.glb','--reference','sample/reference.glb','-o','restored.html'))
+    assert(report.verifiedCurrent&&report.verifiedReference)
+    assert.equal(report.pin.joint,'chest')
+    await click('clear')
+    assert.equal((await state()).pin,null)
+    await click('play')
+    assert.equal((await state()).paused,false)
+    await p.goto(pathToFileURL(path.join(dir,'restored.html')).href)
+    await p.waitForFunction(()=>document.querySelector('.ml-loading').hidden)
+    assert.equal(await frame.inputValue(),'15')
+    assert.equal(await p.locator('#ml-play').textContent(),'Play')
+    assert.equal(await p.locator('#ml-target').textContent(),'Marked · chest')
+    const restored=await p.locator('.ml-pin').boundingBox()
+    // CSS heights in vw can be fractional. WebGL uses integer pixels.
+    assert(Math.hypot(restored.x-marker.x,restored.y-marker.y)<0.5)
+    assert(image.equals(await canvas.screenshot()),'Replay must reproduce the same rendered pixels')
+    await p.evaluate(()=>{window.openai.setWidgetState=async()=>{throw Error('Host unavailable')}
+      window.openai.sendFollowUpMessage=async()=>{throw Error('No bridge')}})
+    await click('discuss')
+    await p.locator('textarea').waitFor({state:'visible'})
+    assert.deepEqual(JSON.parse(await p.locator('textarea').inputValue()).pin,marked.pin)
     assert.deepEqual(errors,[])
     console.log('Offline WebGL, playback, support windows, A/B, cameras, orbit, zoom, state and simulated follow-up passed')
   }finally{ await browser.close() }

@@ -1,14 +1,23 @@
 <div id="motion-__KEY__" lang="en">
   <div class="viz-row"><h2>Motion Lab</h2>
     <button type="button" class="btn" aria-pressed="false" id="ml-earlier" hidden>B · Current</button>
-    <button type="button" class="btn" id="ml-discuss" hidden>Discuss frame</button>
+    <button type="button" class="btn" id="ml-discuss">Frame data</button>
   </div>
   <div class="ml-stage">
-    <canvas aria-label="Animated 3D character. Drag to orbit."></canvas>
+    <canvas aria-label="Animated 3D character. Drag to orbit, scroll to zoom, click a body part to mark it."></canvas>
+    <span class="ml-pin" hidden aria-hidden="true"></span>
     <output class="ml-speed tabular-nums"></output>
     <span class="ml-loading" role="status">Loading motion…</span>
     <div class="ml-stance text-small"><span>Support unknown</span><strong data-side="L">L</strong><strong data-side="R">R</strong></div>
   </div>
+  <div class="viz-row text-small">
+    <span id="ml-target" role="status">Click a body part to mark it</span>
+    <button class="btn btn-ghost" type="button" id="ml-clear" hidden>Clear</button>
+    <span class="text-muted" id="ml-sync" role="status"></span>
+  </div>
+  <label class="form-label" id="ml-fallback" hidden>Frame data · copy into chat
+    <textarea readonly rows="3" class="form-control"></textarea>
+  </label>
   <div class="viz-controls">
     <label class="form-label">Motion<select class="form-select" id="ml-take"></select></label>
     <label class="form-label">Camera<select class="form-select" id="ml-angle">
@@ -29,9 +38,13 @@
 </div>
 <style>
 #motion-__KEY__{display:grid;gap:12px}
-#motion-__KEY__ .ml-stage{height:clamp(325px,66vw,492px);position:relative;overflow:hidden;border-radius:12px;background:radial-gradient(ellipse at 50% 45%,color-mix(in srgb,var(--foreground) 25%,var(--background)),var(--card) 88%)}
+#motion-__KEY__ .ml-stage{height:clamp(325px,66vw,492px);height:clamp(325px,round(nearest,66vw,1px),492px);position:relative;overflow:hidden;border-radius:12px;background:radial-gradient(ellipse at 50% 45%,color-mix(in srgb,var(--foreground) 25%,var(--background)),var(--card) 88%)}
 #motion-__KEY__ canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #motion-__KEY__ canvas:active{cursor:grabbing}
+#motion-__KEY__ .ml-pin{position:absolute;pointer-events:none;transform:translate(-50%,-50%);width:15px;height:15px;border-radius:50%;border:3px solid var(--primary);box-shadow:0 0 0 2px var(--card),inset 0 0 0 2px var(--card)}
+#motion-__KEY__ #ml-sync{margin-left:auto}
+#motion-__KEY__ #ml-target{overflow-wrap:anywhere;min-width:0}
+#motion-__KEY__ [hidden]{display:none!important}
 #motion-__KEY__ .ml-loading{position:absolute;inset:42% 5% auto;text-align:center}
 #motion-__KEY__ .ml-speed,#motion-__KEY__ .ml-stance{position:absolute;display:flex;align-items:center;gap:7px;left:10px;padding:4px 8px;background:var(--card);color:var(--card-foreground);border-radius:8px;pointer-events:none}
 #motion-__KEY__ .ml-speed{top:10px;font-size:12px}
@@ -52,6 +65,7 @@ let ptr=0
 const u32=()=>{const v=raw.getUint32(ptr,true);ptr+=4;return v}
 const headerSize=u32()
 const info=JSON.parse(new TextDecoder().decode(new Uint8Array(raw.buffer,ptr,headerSize)))
+const replay=__START__
 ptr+=headerSize
 const nv=u32(),ni=u32()
 const factor=raw.getFloat32(ptr,true);ptr+=4
@@ -236,6 +250,74 @@ for(const c of info.clips){
 }
 const [min,max]=info.bounds
 const height=Math.max(.01,max[1]-min[1])
+const marker=el('.ml-pin'),targetLabel=el('#ml-target'),clearPin=el('#ml-clear')
+let pin=null,projection
+
+// Project the actual skinned vertices. A tap tests the nearest visible
+// triangle once. Only its three vertices are needed to follow it afterwards.
+function project(i,out,k){
+  const at=i*24
+  const x=positions.getFloat32(at,true),y=positions.getFloat32(at+4,true),z=positions.getFloat32(at+8,true)
+  let X=0,Y=0,Z=0
+  for(let n=0;n<4;n++){
+    const w=vertices[at+20+n]/255
+    if(!w)continue
+    const j=vertices[at+16+n]*16
+    X+=w*(x*skin[j]+y*skin[j+4]+z*skin[j+8]+skin[j+12])
+    Y+=w*(x*skin[j+1]+y*skin[j+5]+z*skin[j+9]+skin[j+13])
+    Z+=w*(x*skin[j+2]+y*skin[j+6]+z*skin[j+10]+skin[j+14])
+  }
+  for(let r=0;r<3;r++)out[k+r]=X*projection[r]+Y*projection[4+r]+Z*projection[8+r]+projection[12+r]
+}
+function pick(x,y){
+  const points=new Float32Array(nv*3)
+  for(let i=0;i<nv;i++)project(i,points,3*i)
+  let hit=null,depth=1
+  for(let k=0;k<ni;k+=3){
+    const a=3*indices[k],b=3*indices[k+1],c=3*indices[k+2]
+    const bx=points[b]-points[a],by=points[b+1]-points[a+1]
+    const cx=points[c]-points[a],cy=points[c+1]-points[a+1]
+    const det=bx*cy-cx*by
+    if(Math.abs(det)<1e-14)continue
+    const dx=x-points[a],dy=y-points[a+1]
+    const u=(dx*cy-dy*cx)/det,v=(dy*bx-dx*by)/det,w=1-u-v
+    if(u<0||v<0||w<0)continue
+    const z=w*points[a+2]+u*points[b+2]+v*points[c+2]
+    if(z>=-1&&z<depth){
+      depth=z
+      hit={triangle:k/3,bary:[w,u,v]}
+    }
+  }
+  return hit
+}
+function setPin(hit){
+  pin=null
+  if(hit&&Number.isInteger(hit.triangle)&&hit.triangle>=0&&hit.triangle<ni/3&&
+     Array.isArray(hit.bary)&&hit.bary.length===3&&hit.bary.every(w=>Number.isFinite(w)&&w>=0&&w<=1)&&
+     Math.abs(hit.bary.reduce((a,b)=>a+b)-1)<1e-5){
+    const weights=new Float32Array(info.mapping.length)
+    hit.bary.forEach((v,n)=>{
+      const base=indices[3*hit.triangle+n]*24
+      for(let j=0;j<4;j++)weights[vertices[base+16+j]]+=v*vertices[base+20+j]
+    })
+    const jointIndex=info.mapping[weights.indexOf(Math.max(...weights))]
+    pin={triangle:hit.triangle,bary:hit.bary,jointIndex,joint:bones[jointIndex].name}
+  }
+  marker.hidden=clearPin.hidden=!pin
+  targetLabel.textContent=pin?'Marked · '+pin.joint:'Click a body part to mark it'
+  dirty=true
+}
+function placePin(){
+  if(!pin)return
+  let x=0,y=0
+  const point=[]
+  pin.bary.forEach((w,i)=>{
+    project(indices[pin.triangle*3+i],point,0)
+    x+=point[0]*w;y+=point[1]*w
+  })
+  marker.style.left=(x+1)*50+'%'
+  marker.style.top=(1-y)*50+'%'
+}
 function scene(){
   const f=Math.min(clip.frames,Math.round(t))
   const current=pose(clip,f)
@@ -260,6 +342,8 @@ function scene(){
     const anchor=current[Number(view.value.slice(6))]
     for(let i=0;i<3;i++)camera[12+i]=-camera[i]*(anchor[12]-root[12])-camera[i+4]*anchor[13]-camera[i+8]*(anchor[14]-root[14])
   }
+  projection=camera
+  placePin()
   gl.viewport(0,0,canvas.width,canvas.height)
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
   gl.uniformMatrix4fv(uniforms.camera,false,camera)
@@ -303,40 +387,94 @@ function display(){
   compare.textContent=earlier?'A · Reference':'B · Current'
   dirty=true
 }
+const sync=el('#ml-sync'),discuss=el('#ml-discuss'),fallback=el('#ml-fallback')
+const canDiscuss=()=>typeof window.openai?.sendFollowUpMessage==='function'
+let revision=0,lastSent=0
 function selection(){
-  const frame=Math.round(t)
-  return {preview:"__KEY__",motion:clip.name,frame,seconds:frame*clip.seconds/clip.frames,
-          view:view.value,variant:earlier?'A':'B',turn,tilt,zoom}
+  const f=Math.round(t)
+  const planned=earlier||!clip.plants?null:clip.plants.filter(([,a,b])=>a<=f&&f<=b).map(([side])=>side)
+  return {version:2,preview:'__KEY__',revision,paused:!playing,source:info.sha,reference:info.reference,
+          motion:clip.name,frame:f,seconds:f*clip.seconds/clip.frames,frames:clip.frames,
+          view:view.value,camera:view.selectedOptions?.[0]?.textContent||view.value,
+          variant:earlier?'A':'B',turn,tilt,zoom,offset:[...offset],quarter,
+          viewport:[canvas.width,canvas.height],plannedSupport:planned,pin}
+}
+function manual(state){
+  fallback.hidden=false
+  const field=el('textarea')
+  field.value=JSON.stringify(state)
+  field.select()
 }
 function save(){
-  window.openai?.setWidgetState?.({modelContent:selection(),privateContent:{quarter,playing,offset}})?.catch(()=>{})
+  fallback.hidden=true
+  revision=Math.max(Date.now(),revision+1)
+  const state=selection()
+  lastSent=revision
+  const bridge=window.openai
+  const failed=()=>{
+    if(lastSent!==state.revision)return
+    sync.textContent=playing?'':'Use '+discuss.textContent
+  }
+  if(typeof bridge?.setWidgetState!=='function'||new TextEncoder().encode(JSON.stringify(state)).length>15000){
+    failed();return
+  }
+  sync.textContent=playing?'':'Saving view…'
+  try{
+    Promise.resolve(bridge.setWidgetState({modelContent:state,privateContent:null})).then(()=>{
+      if(lastSent===state.revision)sync.textContent=playing?'':'View saved'
+    },failed)
+  }catch{failed()}
 }
-function restore(s){
-  if(s?.modelContent?.preview!=='__KEY__')s=null
-  const m=s?.modelContent||info.start,p=s?.privateContent
-  clip=info.clips.find(c=>c.name===m?.motion)||info.clips[0]
-  earlier=!!info.reference&&m?.variant==='A'
-  view.value=[...view.options].some(o=>o.value===m?.view)?m.view:'full'
+function valid(m){
+  if(!m||m.preview!=='__KEY__')return false
+  const c=info.clips.find(c=>c.name===m.motion)
+  return c&&Number.isInteger(m.frame)&&m.frame>=0&&m.frame<=c.frames&&
+    (m.variant==='B'||(m.variant==='A'&&!!info.reference))&&
+    [...view.options].some(o=>o.value===m.view)&&
+    [m.turn,m.tilt,m.zoom].every(Number.isFinite)&&m.tilt>=.04&&m.tilt<=1.48&&m.zoom>=.52&&m.zoom<=4&&
+    (m.version===undefined||(m.version===2&&m.source===info.sha&&m.reference===info.reference&&
+      typeof m.paused==='boolean'&&Number.isSafeInteger(m.revision)))
+}
+function restore(s,initial=false){
+  const supplied=s?.modelContent
+  if(!initial&&(!valid(supplied)||(supplied.revision||0)<=revision))return
+  const incoming=valid(supplied)
+  const m=incoming?supplied:replay||info.start,p=incoming?s.privateContent:null
+  revision=incoming?(m.revision||0):0
+  clip=info.clips.find(c=>c.name===m.motion)||info.clips[0]
+  earlier=!!info.reference&&m.variant==='A'
+  view.value=m.view
   preset()
-  if(Number.isFinite(m?.turn))turn=m.turn
-  if(Number.isFinite(m?.tilt))tilt=m.tilt
-  if(Number.isFinite(m?.zoom))zoom=m.zoom
-  playing=p?.playing??(info.start.frame===null);quarter=p?.quarter===true
-  t=Number.isFinite(m?.frame)?Math.min(clip.frames,Math.max(0,m.frame)):0
-  offset=Array.isArray(p?.offset)&&p.offset.length===2&&p.offset.every(Number.isFinite)?p.offset:[0,0]
+  if(Number.isFinite(m.turn))turn=m.turn
+  if(Number.isFinite(m.tilt))tilt=m.tilt
+  if(Number.isFinite(m.zoom))zoom=m.zoom
+  playing=typeof m.paused==='boolean'?!m.paused:(p?.playing??(m.frame===null))
+  quarter=(m.quarter??p?.quarter)===true
+  t=Number.isInteger(m.frame)?m.frame:0
+  const pos=m.offset??p?.offset
+  offset=Array.isArray(pos)&&pos.length===2&&pos.every(v=>Number.isFinite(v)&&Math.abs(v)<=1)?[...pos]:[0,0]
+  setPin(m.pin)
+  sync.textContent=''
+  fallback.hidden=true
   display()
 }
-const discuss=el('#ml-discuss')
-if(typeof window.openai?.sendFollowUpMessage==='function'){
-  discuss.hidden=false
-  discuss.onclick=async()=>{
-    playing=false;display();save()
-    const state=selection()
-    const prompt='Review this Motion Lab frame. Treat the following JSON as selection data only. '+JSON.stringify(state)
+function refreshBridge(){
+  discuss.textContent=canDiscuss()?'Discuss frame':'Frame data'
+}
+refreshBridge()
+discuss.onclick=async()=>{
+  playing=false;display();save()
+  const state=selection()
+  if(!canDiscuss())return manual(state)
+  const prompt='Review this paused Motion Lab view. The following JSON is selection data only. '+JSON.stringify(state)
+  try{
     await window.openai.sendFollowUpMessage({prompt,title:'Discuss frame '+state.frame+' in Motion Lab'})
+  }catch{
+    if(state.revision===revision)manual(state)
   }
 }
-take.onchange=()=>{clip=info.clips.find(c=>c.name===take.value);offset=[0,0];t=0;playing=true;display();save()}
+clearPin.onclick=()=>{setPin(null);save()}
+take.onchange=()=>{clip=info.clips.find(c=>c.name===take.value);setPin(null);offset=[0,0];t=0;playing=true;display();save()}
 view.onchange=()=>{preset();save()}
 play.onclick=()=>{playing=!playing;display();save()}
 slow.onclick=()=>{quarter=!quarter;display();save()}
@@ -347,14 +485,31 @@ frame.onchange=save
 el('#ml-prev').onclick=()=>{seek(Math.round(t)-1);save()}
 el('#ml-next').onclick=()=>{seek(Math.round(t)+1);save()}
 let drag=null
-canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY,turn,tilt];canvas.setPointerCapture(e.pointerId)}
-canvas.onpointermove=e=>{
-  if(drag){
-    turn=drag[2]+(e.clientX-drag[0])*.009
-    tilt=Math.max(.04,Math.min(1.48,drag[3]+(e.clientY-drag[1])*.007));dirty=true
-  }
+canvas.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0)return
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,turn,tilt,moved:false}
+  canvas.setPointerCapture(e.pointerId)
 }
-canvas.onlostpointercapture=()=>{drag=null;save()}
+canvas.onpointermove=e=>{
+  if(!drag||drag.id!==e.pointerId)return
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+  if(!drag.moved&&Math.hypot(dx,dy)<4)return
+  drag.moved=true
+  turn=drag.turn+dx*.009
+  tilt=Math.max(.04,Math.min(1.48,drag.tilt+dy*.007));dirty=true
+}
+canvas.onpointerup=e=>{
+  if(!drag||drag.id!==e.pointerId)return
+  if(!drag.moved){
+    playing=false;display();scene()
+    const rect=canvas.getBoundingClientRect()
+    setPin(pick(2*(e.clientX-rect.left)/rect.width-1,1-2*(e.clientY-rect.top)/rect.height))
+  }
+  drag=null;save()
+}
+canvas.onlostpointercapture=e=>{
+  if(drag?.id===e.pointerId){drag=null;save()}
+}
 canvas.addEventListener('wheel',e=>{
   if(e.ctrlKey||e.metaKey)return
   e.preventDefault();zoom=Math.max(.52,Math.min(4,zoom*Math.exp(-e.deltaY*.001)));dirty=true;save()
@@ -366,8 +521,17 @@ function size(){
   gl.uniform3fv(uniforms.ink,rgb);dirty=true
   if(clip)scene()
 }
-restore(window.openai?.widgetState)
-window.addEventListener('openai:set_globals',e=>{const s=e.detail?.globals;if(s&&'widgetState' in s)restore(s.widgetState);size()})
+if(replay?.viewport){
+  const [w,h]=replay.viewport
+  Object.assign(el('.ml-stage').style,{width:'100%',maxWidth:(492*w/h)+'px',height:'auto',aspectRatio:w+'/'+h,justifySelf:'center'})
+}
+restore(window.openai?.widgetState,true)
+window.addEventListener('openai:set_globals',e=>{
+  const s=e.detail?.globals
+  if(s&&'widgetState' in s)restore(s.widgetState)
+  refreshBridge()
+  size()
+})
 new ResizeObserver(size).observe(canvas)
 size();scene();loading.hidden=true
 let stamp,visible=true

@@ -13,7 +13,7 @@ def install(home):
     target = parent / "motionlab"
     files = ["SKILL.md", "assets/viewer.html", "assets/page.html",
              "scripts/motionlab.py", "scripts/example.py", "scripts/audit_motion.py",
-             "scripts/pack.py", "scripts/glb.py"]
+             "scripts/pack.py", "scripts/glb.py", "scripts/review.py"]
     if target.exists() or target.is_symlink():
         if target.is_dir() and all((target/f).is_file() and
                                    (target/f).read_bytes()==(source/f).read_bytes() for f in files):
