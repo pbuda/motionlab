@@ -1,0 +1,347 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Motion Lab review",
+  "type": "object",
+  "properties": {
+    "motion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "frame": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Frame index, starting at zero"
+    },
+    "view": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Preset or joint-N camera ID"
+    },
+    "variant": {
+      "type": "string",
+      "enum": [
+        "A",
+        "B"
+      ]
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "single",
+        "split",
+        "overlay",
+        "changes"
+      ]
+    },
+    "paused": {
+      "type": "boolean"
+    },
+    "quarter": {
+      "type": "boolean"
+    },
+    "turn": {
+      "type": "number"
+    },
+    "tilt": {
+      "type": "number",
+      "minimum": 0.04,
+      "maximum": 1.48
+    },
+    "zoom": {
+      "type": "number",
+      "minimum": 0.52,
+      "maximum": 4
+    },
+    "seconds": {
+      "type": "number",
+      "minimum": 0
+    },
+    "frames": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "offset": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": -1,
+        "maximum": 1
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "viewport": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 32768
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "version": {
+      "enum": [
+        2,
+        3
+      ]
+    },
+    "preview": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[0-9a-f]{16}$"
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "reference": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "revision": {
+      "type": "integer"
+    },
+    "camera": {
+      "type": "string",
+      "minLength": 1
+    },
+    "pin": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "triangle": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Frame index, starting at zero"
+            },
+            "bary": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "jointIndex": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Frame index, starting at zero"
+            },
+            "joint": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "triangle",
+            "bary",
+            "jointIndex",
+            "joint"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "plannedSupport": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "L",
+              "R"
+            ]
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "motion": {
+            "type": "string",
+            "minLength": 1
+          },
+          "frame": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Frame index, starting at zero"
+          },
+          "view": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Preset or joint-N camera ID"
+          },
+          "variant": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "single",
+              "split",
+              "overlay",
+              "changes"
+            ]
+          },
+          "quarter": {
+            "type": "boolean"
+          },
+          "turn": {
+            "type": "number"
+          },
+          "tilt": {
+            "type": "number",
+            "minimum": 0.04,
+            "maximum": 1.48
+          },
+          "zoom": {
+            "type": "number",
+            "minimum": 0.52,
+            "maximum": 4
+          },
+          "seconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "frames": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "offset": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": -1,
+              "maximum": 1
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "viewport": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32768
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "pin": {
+            "type": "object",
+            "properties": {
+              "triangle": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Frame index, starting at zero"
+              },
+              "bary": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "jointIndex": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Frame index, starting at zero"
+              },
+              "joint": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "triangle",
+              "bary",
+              "jointIndex",
+              "joint"
+            ],
+            "additionalProperties": false
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          }
+        },
+        "required": [
+          "motion",
+          "frame",
+          "view",
+          "variant",
+          "mode",
+          "quarter",
+          "turn",
+          "tilt",
+          "zoom",
+          "seconds",
+          "frames",
+          "offset",
+          "viewport",
+          "pin",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 8
+    },
+    "decision": {
+      "enum": [
+        "accept",
+        "revise",
+        null
+      ]
+    }
+  },
+  "required": [
+    "motion",
+    "frame",
+    "view",
+    "variant",
+    "paused",
+    "turn",
+    "tilt",
+    "zoom",
+    "seconds",
+    "frames",
+    "offset",
+    "viewport",
+    "version",
+    "preview",
+    "source",
+    "reference"
+  ],
+  "additionalProperties": true
+}

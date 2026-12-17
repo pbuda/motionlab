@@ -26,6 +26,39 @@ const guidePages = [
         "A plan describes when support should happen. To check for slipping, follow the heel and toe relative to the floor while the character moves. The ankle can travel as a foot rolls onto the toe. In the 2D example below the sole stays flat, so the ankle drift is easier to interpret."
       ]
     ],
+    "exercise": {
+      "view": {
+        "motion": "Walk",
+        "view": "full",
+        "frame": 0,
+        "variant": "B",
+        "paused": false
+      },
+      "prepare": [
+        {
+          "method": "session.show",
+          "params": {
+            "motion": "Walk",
+            "view": "feet",
+            "frame": 14,
+            "paused": true
+          }
+        }
+      ],
+      "goal": {
+        "motion": "Walk",
+        "paused": true,
+        "plannedSupport": [
+          "L",
+          "R"
+        ]
+      },
+      "hint": "Use Walk and B to see the support plan.",
+      "controls": [
+        "ml-frame"
+      ],
+      "success": "Frame 15 \u00b7 Both feet have planned support for one frame. A moving foot could still slip during this interval."
+    },
     "href": "./",
     "url": "https://pbuda.github.io/motionlab/",
     "schema": {
@@ -75,6 +108,30 @@ const guidePages = [
         "With Changes only selected, switch to Walk. The two exports share the same walk, so the robot disappears. Switch back to Single to see the unchanged mesh. The 2 mm cutoff belongs to this display and says nothing about an acceptable animation error."
       ]
     ],
+    "exercise": {
+      "view": {
+        "motion": "Salute",
+        "view": "full",
+        "turn": -0.85,
+        "tilt": 0.21,
+        "frame": 15,
+        "variant": "B",
+        "paused": true,
+        "mode": "split"
+      },
+      "prepare": [],
+      "goal": {
+        "motion": "Salute",
+        "frame": 15,
+        "paused": true,
+        "mode": "changes"
+      },
+      "hint": "Use the comparison menu above the robot. A is the original pose, B is the correction.",
+      "controls": [
+        "ml-mode"
+      ],
+      "success": "The right arm moved. Orange shows displacement of at least 2 mm. The hand follows the upper arm even though its own rotation did not change."
+    },
     "href": "compare-glb-animations.html",
     "url": "https://pbuda.github.io/motionlab/compare-glb-animations.html",
     "schema": {
@@ -124,6 +181,43 @@ const guidePages = [
         "A point is stored relative to three vertices on the displayed mesh. A new topology can put the same triangle number somewhere else. For a different mesh, create a fresh review and mark the point again. Notes here stay in this page until reload."
       ]
     ],
+    "exercise": {
+      "view": {
+        "motion": "Salute",
+        "view": "full",
+        "turn": -0.85,
+        "tilt": 0.21,
+        "frame": 12,
+        "variant": "B",
+        "paused": true
+      },
+      "prepare": [
+        {
+          "method": "session.show",
+          "params": {
+            "motion": "Salute",
+            "view": "full",
+            "turn": -0.85,
+            "tilt": 0.21,
+            "frame": 12,
+            "variant": "B",
+            "paused": true
+          }
+        },
+        {
+          "method": "selection.markJoint",
+          "params": {
+            "joint": "arm.R"
+          }
+        }
+      ],
+      "goal": {
+        "newNote": true
+      },
+      "hint": "Use the arm shortcut for a keyboard selection. Notes stay on this page until reload.",
+      "controls": [],
+      "success": "Note saved. Move the timeline, then use Go to on your note to return to its original frame and camera."
+    },
     "href": "annotate-3d-poses.html",
     "url": "https://pbuda.github.io/motionlab/annotate-3d-poses.html",
     "schema": {
@@ -173,6 +267,44 @@ const guidePages = [
         "Frame data lets you inspect the current view, notes and decision. The public guide sends no feedback to a server. In a local Codex review, discuss the frame with the agent and request a correction on a separate export. A new candidate starts without the previous decision."
       ]
     ],
+    "exercise": {
+      "view": {
+        "motion": "Salute",
+        "view": "full",
+        "turn": -0.85,
+        "tilt": 0.21,
+        "frame": 15,
+        "variant": "B",
+        "paused": true,
+        "mode": "overlay"
+      },
+      "prepare": [
+        {
+          "method": "session.show",
+          "params": {
+            "motion": "Salute",
+            "view": "full",
+            "turn": -0.85,
+            "tilt": 0.21,
+            "frame": 0,
+            "variant": "B",
+            "paused": false,
+            "mode": "overlay",
+            "quarter": true
+          }
+        }
+      ],
+      "goal": {
+        "motion": "Salute",
+        "hasDecision": true
+      },
+      "hint": "Choose either verdict. This practice review stays in your browser.",
+      "controls": [
+        "ml-accept",
+        "ml-revise"
+      ],
+      "success": "Decision recorded. Frame data shows the pose, your notes and the verdict. In Codex you can discuss them in your next message."
+    },
     "href": "review-animation-revisions.html",
     "url": "https://pbuda.github.io/motionlab/review-animation-revisions.html",
     "schema": {
@@ -193,4 +325,4 @@ const guidePages = [
     }
   }
 ];
-const guideReference = "\n  <section id=\"guide\" class=\"chapter\">\n    <div><div class=\"label\">01 / Review guide</div><h2>Is the foot planted?</h2></div>\n    <div class=\"content\">\n      <h3>Start with the contact</h3>\n      <p>Open <a href=\"?frame=6&amp;variant=B#demo\">frame 6</a>. The cross on the floor marks the ankle\u2019s starting position. Both versions have the same pose. Drag the timeline or focus it and use the arrow keys to advance one frame at a time.</p>\n      <h3>Compare the same instant</h3>\n      <p>At <a href=\"?frame=12&amp;variant=B#demo\">frame 12</a>, B has moved 40 mm forward. At <a href=\"?frame=18&amp;variant=B#demo\">frame 18</a>, the gap reaches 80 mm. Switch to A without changing frames. The ankle returns to the cross and the knee adjusts to keep the leg segments the same length.</p>\n      <h3>Share the observation</h3>\n      <p>Choose B and copy the frame link. It stores just the frame and variant. On a shared site, a reviewer can open the same view. For a useful report, add a sentence like this one.</p>\n      <blockquote>In B, the support ankle moves 80 mm from frame 6 to 18 while the sole stays flat. In A, it stays planted.</blockquote>\n      <p><a href=\"./\" data-page=\"0\">Try the 3D support exercise</a> to compare a planned contact with this measured drift.</p>\n      <details><summary>How the reading works</summary>\n        <p>This 2D example covers one support phase. The reading is the absolute horizontal displacement of the ankle from frame 0, with 1 drawing unit representing 6 mm. In B, a smooth curve adds the drift over frames 6\u201318. The faded poses show earlier samples of the same variant. Playback runs at 12 frames per second for inspection and pauses at frame 24.</p>\n        <p>The numbers are built into this example. In a real clip, a rolling foot can move the ankle without slipping. Check the heel and toe against the ground in world space, including actor movement. The 80 mm here is a deliberate error, not a general tolerance.</p>\n      </details>\n    </div>\n  </section>\n  <section id=\"codex\" class=\"chapter\">\n    <div><div class=\"label\">02 / Local skill \u00b7 0.3</div><h2>Mark a pose in Codex</h2></div>\n    <div class=\"content\">\n      <h3>Pause and point</h3>\n      <p>With the local Motion Lab skill installed, ask <code>$motionlab</code> to preview a skinned GLB in chat. Pause the animation, drag to orbit and scroll to zoom. Click a body part to mark it. Clicking also pauses playback. The label shows which joint influences that point most.</p>\n      <h3>Describe the change</h3>\n      <p><a href=\"annotate-3d-poses.html\" data-page=\"2\">Try a 3D annotation.</a> Choose <b>Add note</b>, describe the change and select <b>Save note</b>. Mark up to eight places across clips. Each note stores its own pose, camera and point on the moving mesh. Use <b>Go to</b> to revisit a note, <b>Edit</b> to change its text or <b>Delete</b> to remove it.</p>\n      <blockquote>Keep the hand at this height, but bring the marked elbow closer to the body.</blockquote>\n      <h3>Check the same moment</h3>\n      <p>Try the sample robot in <b>Salute</b>, variant B, with the <b>Isometric</b> camera. At frame 26, mark the right upper arm. Ask which part you selected. The agent should identify <code>arm.R</code> at 0.867 s. Switch A/B to compare the same point or choose <b>Clear</b> to remove it.</p>\n      <h3>Compare a correction</h3>\n      <p><a href=\"compare-glb-animations.html\" data-page=\"1\">Open both poses at frame 15 \u2192</a></p>\n      <p>The local <code>revise</code> command pairs a corrected export with the previous B, now A. Use <b>Single</b> to toggle poses, <b>Overlay</b> to see blue A over solid B, or <b>Split view</b> to see them side by side. In <b>Changes only</b>, orange marks movement of at least 2 mm on the sampled surface. Look at the robot\u2019s right arm near frame 15.</p>\n      <h3>Tell the agent what to do next</h3>\n      <p><a href=\"review-animation-revisions.html\" data-page=\"3\">Practice the decision here.</a> In this browser guide, your notes and decision stay in the page until you reload. In Codex, the host can share the selection with the agent.</p>\n      <p>Select <b>Accept B</b> or <b>Revise B</b>. After <b>View saved</b>, type your feedback in chat. The next message can include the decision, notes and current view. Saving alone sends no message and leaves the source untouched. Each new correction starts with a fresh decision.</p>\n      <details><summary>What if the agent sees a different frame?</summary>\n        <p>Some clients omit the selection or include several previews. Use <b>Discuss frame</b> on the intended pose. If only <b>Frame data</b> is available, copy it into the same conversation. It includes clip and joint names and file fingerprints.</p>\n        <p>The local <code>replay</code> command checks the selection against the original preview and verifies any supplied GLBs. If an export changed, generate a fresh view and mark the point again. Keep private previews and selections out of public reports.</p>\n      </details>\n    </div>\n  </section>\n  <section id=\"roadmap\" class=\"chapter\">\n    <div><div class=\"label\">03 / Roadmap</div><h2>Beyond the example</h2></div>\n    <div class=\"content\">\n      <h3>Next \u00b7 Review a character as you build it</h3>\n      <p>Connect each GLB export to its editable Blender revision. Add layer visibility to saved annotations. Compare different meshes under the same lighting, camera and pose.</p>\n      <details><summary>What to inspect in each view</summary>\n        <p><b>Film close-up.</b> Compare facial proportions, hair, beard and finger articulation. Isolate one hand and keep the camera fixed across variants so a change in wrist position remains visible. Check garment attachments at rest and how fabric settles after a gesture.</p>\n        <p><b>Game view.</b> Replay the same movement at normal speed from an isometric camera. Check the silhouette, rhythm and foot contacts. Compare skeletons and mesh topology before matching bones or vertices across versions.</p>\n      </details>\n      <h3>Planned \u00b7 Connect through MCP</h3>\n      <p>Expose the existing local command line through a Model Context Protocol (MCP) server so other tools can open and verify a saved review.</p>\n      <h3>Planned \u00b7 Check a correction</h3>\n      <p>Compare the source clip, exported animation and in-engine playback. Track body direction and travel separately from heel and toe movement on the ground. Report intervals, units, missing samples and changes outside the edited region. Keep the animator\u2019s visual assessment alongside the numbers.</p>\n    </div>\n  </section>\n";
+const guideReference = "\n  <section id=\"guide\" class=\"chapter\">\n    <div><div class=\"label\">01 / Review guide</div><h2>Is the foot planted?</h2></div>\n    <div class=\"content\">\n      <h3>Start with the contact</h3>\n      <p>Open <a href=\"?frame=6&amp;variant=B#demo\">frame 6</a>. The cross on the floor marks the ankle\u2019s starting position. Both versions have the same pose. Drag the timeline or focus it and use the arrow keys to advance one frame at a time.</p>\n      <h3>Compare the same instant</h3>\n      <p>At <a href=\"?frame=12&amp;variant=B#demo\">frame 12</a>, B has moved 40 mm forward. At <a href=\"?frame=18&amp;variant=B#demo\">frame 18</a>, the gap reaches 80 mm. Switch to A without changing frames. The ankle returns to the cross and the knee adjusts to keep the leg segments the same length.</p>\n      <h3>Share the observation</h3>\n      <p>Choose B and copy the frame link. It stores just the frame and variant. On a shared site, a reviewer can open the same view. For a useful report, add a sentence like this one.</p>\n      <blockquote>In B, the support ankle moves 80 mm from frame 6 to 18 while the sole stays flat. In A, it stays planted.</blockquote>\n      <p><a href=\"./\" data-page=\"0\">Try the 3D support exercise</a> to compare a planned contact with this measured drift.</p>\n      <details><summary>How the reading works</summary>\n        <p>This 2D example covers one support phase. The reading is the absolute horizontal displacement of the ankle from frame 0, with 1 drawing unit representing 6 mm. In B, a smooth curve adds the drift over frames 6\u201318. The faded poses show earlier samples of the same variant. Playback runs at 12 frames per second for inspection and pauses at frame 24.</p>\n        <p>The numbers are built into this example. In a real clip, a rolling foot can move the ankle without slipping. Check the heel and toe against the ground in world space, including actor movement. The 80 mm here is a deliberate error, not a general tolerance.</p>\n      </details>\n    </div>\n  </section>\n  <section id=\"codex\" class=\"chapter\">\n    <div><div class=\"label\">02 / Local skill \u00b7 0.4</div><h2>Mark a pose in Codex</h2></div>\n    <div class=\"content\">\n      <h3>Pause and point</h3>\n      <p>With the local Motion Lab skill installed, ask <code>$motionlab</code> to preview a skinned GLB in chat. Pause the animation, drag to orbit and scroll to zoom. Click a body part to mark it. Clicking also pauses playback. The label shows which joint influences that point most.</p>\n      <h3>Describe the change</h3>\n      <p><a href=\"annotate-3d-poses.html\" data-page=\"2\">Try a 3D annotation.</a> Choose <b>Add note</b>, describe the change and select <b>Save note</b>. Mark up to eight places across clips. Each note stores its own pose, camera and point on the moving mesh. Use <b>Go to</b> to revisit a note, <b>Edit</b> to change its text or <b>Delete</b> to remove it.</p>\n      <blockquote>Keep the hand at this height, but bring the marked elbow closer to the body.</blockquote>\n      <h3>Check the same moment</h3>\n      <p>Try the sample robot in <b>Salute</b>, variant B, with the <b>Isometric</b> camera. At frame 26, mark the right upper arm. Ask which part you selected. The agent should identify <code>arm.R</code> at 0.867 s. Switch A/B to compare the same point or choose <b>Clear</b> to remove it.</p>\n      <h3>Compare a correction</h3>\n      <p><a href=\"compare-glb-animations.html\" data-page=\"1\">Open both poses at frame 15 \u2192</a></p>\n      <p>The local <code>revise</code> command pairs a corrected export with the previous B, now A. Use <b>Single</b> to toggle poses, <b>Overlay</b> to see blue A over solid B, or <b>Split view</b> to see them side by side. In <b>Changes only</b>, orange marks movement of at least 2 mm on the sampled surface. Look at the robot\u2019s right arm near frame 15.</p>\n      <h3>Tell the agent what to do next</h3>\n      <p><a href=\"review-animation-revisions.html\" data-page=\"3\">Practice the decision here.</a> In this browser guide, your notes and decision stay in the page until you reload. In Codex, the host can share the selection with the agent.</p>\n      <p>Select <b>Accept B</b> or <b>Revise B</b>. After <b>View saved</b>, type your feedback in chat. The next message can include the decision, notes and current view. Saving alone sends no message and leaves the source untouched. Each new correction starts with a fresh decision.</p>\n      <details><summary>What if the agent sees a different frame?</summary>\n        <p>Some clients omit the selection or include several previews. Use <b>Discuss frame</b> on the intended pose. If only <b>Frame data</b> is available, copy it into the same conversation. It includes clip and joint names and file fingerprints.</p>\n        <p>The local <code>replay</code> command checks the selection against the original preview and verifies any supplied GLBs. If an export changed, generate a fresh view and mark the point again. Keep private previews and selections out of public reports.</p>\n      </details>\n    </div>\n  </section>\n  <section id=\"roadmap\" class=\"chapter\">\n    <div><div class=\"label\">03 / Roadmap</div><h2>Beyond the example</h2></div>\n    <div class=\"content\">\n      <h3>Next \u00b7 Review a character as you build it</h3>\n      <p>Connect each GLB export to its editable Blender revision. Add layer visibility to saved annotations. Compare different meshes under the same lighting, camera and pose.</p>\n      <details><summary>What to inspect in each view</summary>\n        <p><b>Film close-up.</b> Compare facial proportions, hair, beard and finger articulation. Isolate one hand and keep the camera fixed across variants so a change in wrist position remains visible. Check garment attachments at rest and how fabric settles after a gesture.</p>\n        <p><b>Game view.</b> Replay the same movement at normal speed from an isometric camera. Check the silhouette, rhythm and foot contacts. Compare skeletons and mesh topology before matching bones or vertices across versions.</p>\n      </details>\n      <h3>Available \u00b7 Motion Lab API</h3>\n      <p><a href=\"api.html\">Try the API on the robot</a> and explore the file operations, viewer controls and review schemas.</p>\n      <h3>Planned \u00b7 Connect through MCP</h3>\n      <p>Expose the existing local command line through a Model Context Protocol (MCP) server so other tools can open and verify a saved review.</p>\n      <h3>Planned \u00b7 Check a correction</h3>\n      <p>Compare the source clip, exported animation and in-engine playback. Track body direction and travel separately from heel and toe movement on the ground. Report intervals, units, missing samples and changes outside the edited region. Keep the animator\u2019s visual assessment alongside the numbers.</p>\n    </div>\n  </section>\n";

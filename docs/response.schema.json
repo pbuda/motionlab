@@ -1,0 +1,963 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Motion Lab response",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": 1
+        },
+        "ok": {
+          "const": true
+        },
+        "method": {
+          "const": "model.inspect"
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "sha256": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "joints": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "clips": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "duration_s": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "name",
+                  "duration_s"
+                ],
+                "additionalProperties": true
+              }
+            }
+          },
+          "required": [
+            "sha256",
+            "joints",
+            "clips"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "apiVersion",
+        "ok",
+        "method",
+        "result"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": 1
+        },
+        "ok": {
+          "const": true
+        },
+        "method": {
+          "const": "preview.create"
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "output": {
+              "type": "string",
+              "minLength": 1
+            },
+            "bytes": {
+              "type": "integer"
+            },
+            "triangles": {
+              "type": "integer"
+            },
+            "original_triangles": {
+              "type": "integer"
+            },
+            "grid_mm": {
+              "type": "number"
+            },
+            "fps": {
+              "type": "number"
+            },
+            "sha256": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "clips": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "support": {
+              "type": "object"
+            },
+            "reference": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "limitations": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "output",
+            "bytes",
+            "triangles",
+            "original_triangles",
+            "grid_mm",
+            "fps",
+            "sha256",
+            "clips",
+            "support",
+            "reference",
+            "limitations"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "apiVersion",
+        "ok",
+        "method",
+        "result"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": 1
+        },
+        "ok": {
+          "const": true
+        },
+        "method": {
+          "const": "review.replay"
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "source": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "preview": {
+              "type": "string",
+              "minLength": 1
+            },
+            "motion": {
+              "type": "string",
+              "minLength": 1
+            },
+            "frame": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Frame index, starting at zero"
+            },
+            "notes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "motion": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "frame": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Frame index, starting at zero"
+                  },
+                  "view": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Preset or joint-N camera ID"
+                  },
+                  "variant": {
+                    "type": "string",
+                    "enum": [
+                      "A",
+                      "B"
+                    ]
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "single",
+                      "split",
+                      "overlay",
+                      "changes"
+                    ]
+                  },
+                  "quarter": {
+                    "type": "boolean"
+                  },
+                  "turn": {
+                    "type": "number"
+                  },
+                  "tilt": {
+                    "type": "number",
+                    "minimum": 0.04,
+                    "maximum": 1.48
+                  },
+                  "zoom": {
+                    "type": "number",
+                    "minimum": 0.52,
+                    "maximum": 4
+                  },
+                  "seconds": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "frames": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "offset": {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "minimum": -1,
+                      "maximum": 1
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "viewport": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 32768
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "pin": {
+                    "type": "object",
+                    "properties": {
+                      "triangle": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Frame index, starting at zero"
+                      },
+                      "bary": {
+                        "type": "array",
+                        "items": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "minItems": 3,
+                        "maxItems": 3
+                      },
+                      "jointIndex": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Frame index, starting at zero"
+                      },
+                      "joint": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "triangle",
+                      "bary",
+                      "jointIndex",
+                      "joint"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240
+                  }
+                },
+                "required": [
+                  "motion",
+                  "frame",
+                  "view",
+                  "variant",
+                  "mode",
+                  "quarter",
+                  "turn",
+                  "tilt",
+                  "zoom",
+                  "seconds",
+                  "frames",
+                  "offset",
+                  "viewport",
+                  "pin",
+                  "text"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 8
+            },
+            "decision": {
+              "enum": [
+                "accept",
+                "revise",
+                null
+              ]
+            },
+            "paused": {
+              "const": true
+            },
+            "verifiedCurrent": {
+              "type": "boolean"
+            },
+            "verifiedReference": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "source",
+            "preview",
+            "motion",
+            "frame",
+            "notes",
+            "decision",
+            "paused",
+            "verifiedCurrent",
+            "verifiedReference"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "apiVersion",
+        "ok",
+        "method",
+        "result"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": 1
+        },
+        "ok": {
+          "const": true
+        },
+        "method": {
+          "const": "review.revise"
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "output": {
+              "type": "string",
+              "minLength": 1
+            },
+            "bytes": {
+              "type": "integer"
+            },
+            "triangles": {
+              "type": "integer"
+            },
+            "original_triangles": {
+              "type": "integer"
+            },
+            "grid_mm": {
+              "type": "number"
+            },
+            "fps": {
+              "type": "number"
+            },
+            "source": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "reference": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "annotations": {
+              "type": "integer"
+            },
+            "motion": {
+              "type": "string",
+              "minLength": 1
+            },
+            "frame": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Frame index, starting at zero"
+            },
+            "decision": {
+              "type": "null"
+            }
+          },
+          "required": [
+            "output",
+            "bytes",
+            "triangles",
+            "original_triangles",
+            "grid_mm",
+            "fps",
+            "source",
+            "reference",
+            "annotations",
+            "motion",
+            "frame",
+            "decision"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "apiVersion",
+        "ok",
+        "method",
+        "result"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": 1
+        },
+        "ok": {
+          "const": true
+        },
+        "method": {
+          "const": "markers.audit"
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "passed": {
+              "type": "boolean"
+            },
+            "samples": {
+              "type": "integer"
+            },
+            "fps": {
+              "type": "number"
+            },
+            "loop": {
+              "type": "boolean"
+            },
+            "limits_mm": {
+              "type": "object"
+            },
+            "checks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "passed": {
+                    "type": "boolean"
+                  },
+                  "error_mm": {
+                    "type": "number"
+                  },
+                  "frames": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    }
+                  },
+                  "markers": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                "required": [
+                  "kind",
+                  "passed",
+                  "error_mm",
+                  "frames",
+                  "markers"
+                ],
+                "additionalProperties": true
+              }
+            }
+          },
+          "required": [
+            "passed",
+            "samples",
+            "fps",
+            "loop",
+            "limits_mm",
+            "checks"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "apiVersion",
+        "ok",
+        "method",
+        "result"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": 1
+        },
+        "ok": {
+          "const": true
+        },
+        "method": {
+          "type": "string",
+          "enum": [
+            "session.get",
+            "session.show",
+            "motion.select",
+            "motion.seekFrame",
+            "motion.play",
+            "motion.pause",
+            "camera.preset",
+            "camera.orbit",
+            "compare.mode",
+            "selection.markJoint",
+            "annotations.add",
+            "review.decide"
+          ]
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "motion": {
+              "type": "string",
+              "minLength": 1
+            },
+            "frame": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Frame index, starting at zero"
+            },
+            "view": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Preset or joint-N camera ID"
+            },
+            "variant": {
+              "type": "string",
+              "enum": [
+                "A",
+                "B"
+              ]
+            },
+            "mode": {
+              "type": "string",
+              "enum": [
+                "single",
+                "split",
+                "overlay",
+                "changes"
+              ]
+            },
+            "paused": {
+              "type": "boolean"
+            },
+            "quarter": {
+              "type": "boolean"
+            },
+            "turn": {
+              "type": "number"
+            },
+            "tilt": {
+              "type": "number",
+              "minimum": 0.04,
+              "maximum": 1.48
+            },
+            "zoom": {
+              "type": "number",
+              "minimum": 0.52,
+              "maximum": 4
+            },
+            "seconds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "frames": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "offset": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": -1,
+                "maximum": 1
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "viewport": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 32768
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "version": {
+              "enum": [
+                2,
+                3
+              ]
+            },
+            "preview": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[0-9a-f]{16}$"
+            },
+            "source": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "reference": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "revision": {
+              "type": "integer"
+            },
+            "camera": {
+              "type": "string",
+              "minLength": 1
+            },
+            "pin": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "triangle": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "Frame index, starting at zero"
+                    },
+                    "bary": {
+                      "type": "array",
+                      "items": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "minItems": 3,
+                      "maxItems": 3
+                    },
+                    "jointIndex": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "Frame index, starting at zero"
+                    },
+                    "joint": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "triangle",
+                    "bary",
+                    "jointIndex",
+                    "joint"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "plannedSupport": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "L",
+                      "R"
+                    ]
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "notes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "motion": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "frame": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Frame index, starting at zero"
+                  },
+                  "view": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Preset or joint-N camera ID"
+                  },
+                  "variant": {
+                    "type": "string",
+                    "enum": [
+                      "A",
+                      "B"
+                    ]
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "single",
+                      "split",
+                      "overlay",
+                      "changes"
+                    ]
+                  },
+                  "quarter": {
+                    "type": "boolean"
+                  },
+                  "turn": {
+                    "type": "number"
+                  },
+                  "tilt": {
+                    "type": "number",
+                    "minimum": 0.04,
+                    "maximum": 1.48
+                  },
+                  "zoom": {
+                    "type": "number",
+                    "minimum": 0.52,
+                    "maximum": 4
+                  },
+                  "seconds": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "frames": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "offset": {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "minimum": -1,
+                      "maximum": 1
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "viewport": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 32768
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "pin": {
+                    "type": "object",
+                    "properties": {
+                      "triangle": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Frame index, starting at zero"
+                      },
+                      "bary": {
+                        "type": "array",
+                        "items": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "minItems": 3,
+                        "maxItems": 3
+                      },
+                      "jointIndex": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Frame index, starting at zero"
+                      },
+                      "joint": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "triangle",
+                      "bary",
+                      "jointIndex",
+                      "joint"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240
+                  }
+                },
+                "required": [
+                  "motion",
+                  "frame",
+                  "view",
+                  "variant",
+                  "mode",
+                  "quarter",
+                  "turn",
+                  "tilt",
+                  "zoom",
+                  "seconds",
+                  "frames",
+                  "offset",
+                  "viewport",
+                  "pin",
+                  "text"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 8
+            },
+            "decision": {
+              "enum": [
+                "accept",
+                "revise",
+                null
+              ]
+            }
+          },
+          "required": [
+            "motion",
+            "frame",
+            "view",
+            "variant",
+            "paused",
+            "turn",
+            "tilt",
+            "zoom",
+            "seconds",
+            "frames",
+            "offset",
+            "viewport",
+            "version",
+            "preview",
+            "source",
+            "reference"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "apiVersion",
+        "ok",
+        "method",
+        "result"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": 1
+        },
+        "ok": {
+          "const": false
+        },
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "minLength": 1
+            },
+            "message": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "code",
+            "message"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "apiVersion",
+        "ok",
+        "error"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

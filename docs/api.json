@@ -1,0 +1,648 @@
+{
+  "version": "0.4.0",
+  "apiVersion": 1,
+  "reviewVersions": [
+    2,
+    3
+  ],
+  "methods": {
+    "model.inspect": {
+      "runtime": "local",
+      "summary": "Read the source hash, joints and clips.",
+      "params": {
+        "type": "object",
+        "properties": {
+          "glb": {
+            "type": "string",
+            "minLength": 1,
+            "format": "path",
+            "description": "Current B export"
+          }
+        },
+        "required": [
+          "glb"
+        ],
+        "additionalProperties": false
+      },
+      "example": {
+        "glb": "current.glb"
+      },
+      "cli": "inspect",
+      "positional": "glb"
+    },
+    "preview.create": {
+      "runtime": "local",
+      "summary": "Build a self-contained GLB animation preview.",
+      "params": {
+        "type": "object",
+        "properties": {
+          "glb": {
+            "type": "string",
+            "minLength": 1,
+            "format": "path",
+            "description": "Current B export"
+          },
+          "output": {
+            "type": "string",
+            "minLength": 1,
+            "format": "path",
+            "description": "New HTML path. Existing files are protected."
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "format": "path",
+            "description": "Reference A export on the same rig"
+          },
+          "metadata": {
+            "type": "string",
+            "minLength": 1,
+            "format": "path",
+            "description": "Optional support plan for B"
+          },
+          "clip": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1,
+            "uniqueItems": true,
+            "description": "Clip names in playback order"
+          },
+          "fps": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 480,
+            "description": "Sampling rate in Hz"
+          },
+          "root": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Tracking joint name"
+          },
+          "frame": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Frame index, starting at zero"
+          },
+          "camera": {
+            "type": "string",
+            "minLength": 1,
+            "default": "full",
+            "description": "full, side, iso, feet or hand/wrist joint name"
+          },
+          "variant": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B"
+            ],
+            "default": "B"
+          },
+          "grid_mm": {
+            "type": "number",
+            "minimum": 0,
+            "default": 0,
+            "description": "Vertex clustering in mm. Zero keeps all vertices."
+          },
+          "standalone": {
+            "type": "boolean",
+            "default": false,
+            "description": "Complete offline HTML without the inline size cap"
+          }
+        },
+        "required": [
+          "glb",
+          "output"
+        ],
+        "additionalProperties": false
+      },
+      "example": {
+        "glb": "current.glb",
+        "output": "view.html",
+        "reference": "reference.glb",
+        "metadata": "plan.json",
+        "frame": 15,
+        "camera": "feet"
+      },
+      "cli": "preview",
+      "positional": "glb"
+    },
+    "review.replay": {
+      "runtime": "local",
+      "summary": "Validate a paused review, optionally write the restored view.",
+      "params": {
+        "type": "object",
+        "properties": {
+          "preview": {
+            "type": "string",
+            "minLength": 1,
+            "format": "path",
+            "description": "Original HTML preview"
+          },
+          "state": {
+            "type": [
+              "string",
+              "object"
+            ],
+            "minLength": 1,
+            "description": "Review JSON path or an inline selection object"
+          },
+          "glb": {
+            "type": "string",
+            "minLength": 1,
+            "format": "path",
+            "description": "Current B export"
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "format": "path",
+            "description": "Reference A export on the same rig"
+          },
+          "standalone": {
+            "type": "boolean",
+            "default": false,
+            "description": "Complete offline HTML without the inline size cap"
+          },
+          "output": {
+            "type": "string",
+            "minLength": 1,
+            "format": "path",
+            "description": "New HTML path. Existing files are protected."
+          }
+        },
+        "required": [
+          "preview",
+          "state"
+        ],
+        "additionalProperties": false
+      },
+      "example": {
+        "preview": "view.html",
+        "state": "selection.json",
+        "glb": "current.glb",
+        "reference": "reference.glb"
+      },
+      "cli": "replay",
+      "positional": "preview"
+    },
+    "review.revise": {
+      "runtime": "local",
+      "summary": "Compare a corrected export with the reviewed B.",
+      "params": {
+        "type": "object",
+        "properties": {
+          "preview": {
+            "type": "string",
+            "minLength": 1,
+            "format": "path",
+            "description": "Original HTML preview"
+          },
+          "state": {
+            "type": [
+              "string",
+              "object"
+            ],
+            "minLength": 1,
+            "description": "Review JSON path or an inline selection object"
+          },
+          "glb": {
+            "type": "string",
+            "minLength": 1,
+            "format": "path",
+            "description": "Current B export"
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "format": "path",
+            "description": "Reference A export on the same rig"
+          },
+          "standalone": {
+            "type": "boolean",
+            "default": false,
+            "description": "Complete offline HTML without the inline size cap"
+          },
+          "output": {
+            "type": "string",
+            "minLength": 1,
+            "format": "path",
+            "description": "New HTML path. Existing files are protected."
+          },
+          "candidate": {
+            "type": "string",
+            "minLength": 1,
+            "format": "path",
+            "description": "Candidate GLB with the same preview mesh and rig"
+          },
+          "metadata": {
+            "type": "string",
+            "minLength": 1,
+            "format": "path",
+            "description": "Optional support plan for B"
+          },
+          "play": {
+            "type": "boolean",
+            "default": false,
+            "description": "Play from the saved frame"
+          }
+        },
+        "required": [
+          "preview",
+          "state",
+          "glb",
+          "candidate",
+          "output"
+        ],
+        "additionalProperties": false
+      },
+      "example": {
+        "preview": "view.html",
+        "state": "selection.json",
+        "glb": "current.glb",
+        "candidate": "correction.glb",
+        "output": "revision.html"
+      },
+      "cli": "revise",
+      "positional": "preview"
+    },
+    "markers.audit": {
+      "runtime": "local",
+      "summary": "Measure world-space marker errors in millimetres.",
+      "params": {
+        "type": "object",
+        "properties": {
+          "clip": {
+            "type": "string",
+            "minLength": 1,
+            "format": "path",
+            "description": "World marker JSON"
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "format": "path",
+            "description": "Baseline marker JSON"
+          },
+          "same_checks": {
+            "type": "boolean",
+            "default": false,
+            "description": "Require matching reference coverage"
+          },
+          "lock": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Marker names to compare"
+          },
+          "bone_mm": {
+            "type": "number",
+            "minimum": 0,
+            "default": 1,
+            "description": "Limit in millimetres"
+          },
+          "plant_mm": {
+            "type": "number",
+            "minimum": 0,
+            "default": 5,
+            "description": "Limit in millimetres"
+          },
+          "seam_mm": {
+            "type": "number",
+            "minimum": 0,
+            "default": 1,
+            "description": "Limit in millimetres"
+          },
+          "lock_mm": {
+            "type": "number",
+            "minimum": 0,
+            "default": 0.1,
+            "description": "Limit in millimetres"
+          }
+        },
+        "required": [
+          "clip"
+        ],
+        "additionalProperties": false
+      },
+      "example": {
+        "clip": "markers.json",
+        "plant_mm": 5
+      },
+      "cli": "audit",
+      "positional": "clip"
+    },
+    "session.get": {
+      "runtime": "viewer",
+      "summary": "Read a detached snapshot without pausing.",
+      "params": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "example": {}
+    },
+    "session.show": {
+      "runtime": "viewer",
+      "summary": "Open a pose, resetting unspecified camera and playback settings.",
+      "params": {
+        "type": "object",
+        "properties": {
+          "motion": {
+            "type": "string",
+            "minLength": 1
+          },
+          "frame": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Frame index, starting at zero"
+          },
+          "view": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Preset or joint-N camera ID"
+          },
+          "variant": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "single",
+              "split",
+              "overlay",
+              "changes"
+            ]
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "quarter": {
+            "type": "boolean"
+          },
+          "turn": {
+            "type": "number"
+          },
+          "tilt": {
+            "type": "number",
+            "minimum": 0.04,
+            "maximum": 1.48
+          },
+          "zoom": {
+            "type": "number",
+            "minimum": 0.52,
+            "maximum": 4
+          }
+        },
+        "required": [
+          "motion"
+        ],
+        "additionalProperties": false
+      },
+      "example": {
+        "motion": "Walk",
+        "frame": 15,
+        "view": "feet",
+        "paused": true
+      }
+    },
+    "motion.select": {
+      "runtime": "viewer",
+      "summary": "Start a clip at frame zero.",
+      "params": {
+        "type": "object",
+        "properties": {
+          "motion": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "motion"
+        ],
+        "additionalProperties": false
+      },
+      "example": {
+        "motion": "Salute"
+      }
+    },
+    "motion.seekFrame": {
+      "runtime": "viewer",
+      "summary": "Seek to a sample and pause.",
+      "params": {
+        "type": "object",
+        "properties": {
+          "frame": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Frame index, starting at zero"
+          }
+        },
+        "required": [
+          "frame"
+        ],
+        "additionalProperties": false
+      },
+      "example": {
+        "frame": 15
+      }
+    },
+    "motion.play": {
+      "runtime": "viewer",
+      "summary": "Play at normal or quarter speed.",
+      "params": {
+        "type": "object",
+        "properties": {
+          "quarter": {
+            "type": "boolean"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "example": {
+        "quarter": true
+      }
+    },
+    "motion.pause": {
+      "runtime": "viewer",
+      "summary": "Pause on the current sample.",
+      "params": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "example": {}
+    },
+    "camera.preset": {
+      "runtime": "viewer",
+      "summary": "Select a camera and reset orbit and zoom.",
+      "params": {
+        "type": "object",
+        "properties": {
+          "view": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Preset or joint-N camera ID"
+          }
+        },
+        "required": [
+          "view"
+        ],
+        "additionalProperties": false
+      },
+      "example": {
+        "view": "iso"
+      }
+    },
+    "camera.orbit": {
+      "runtime": "viewer",
+      "summary": "Set absolute orbit angles in radians and zoom.",
+      "params": {
+        "type": "object",
+        "properties": {
+          "turn": {
+            "type": "number"
+          },
+          "tilt": {
+            "type": "number",
+            "minimum": 0.04,
+            "maximum": 1.48
+          },
+          "zoom": {
+            "type": "number",
+            "minimum": 0.52,
+            "maximum": 4
+          }
+        },
+        "required": [
+          "turn",
+          "tilt",
+          "zoom"
+        ],
+        "additionalProperties": false
+      },
+      "example": {
+        "turn": -0.85,
+        "tilt": 0.21,
+        "zoom": 1.3
+      }
+    },
+    "compare.mode": {
+      "runtime": "viewer",
+      "summary": "Set the comparison mode and optional variant.",
+      "params": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "single",
+              "split",
+              "overlay",
+              "changes"
+            ]
+          },
+          "variant": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B"
+            ]
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "additionalProperties": false
+      },
+      "example": {
+        "mode": "split"
+      }
+    },
+    "selection.markJoint": {
+      "runtime": "viewer",
+      "summary": "Mark a representative triangle influenced by a joint and pause.",
+      "params": {
+        "type": "object",
+        "properties": {
+          "joint": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "joint"
+        ],
+        "additionalProperties": false
+      },
+      "example": {
+        "joint": "arm.R"
+      }
+    },
+    "annotations.add": {
+      "runtime": "viewer",
+      "summary": "Save a note on the marked surface point.",
+      "params": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "example": {
+        "text": "Check the elbow."
+      }
+    },
+    "review.decide": {
+      "runtime": "viewer",
+      "summary": "Record a decision on B or clear it.",
+      "params": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "accept",
+              "revise",
+              "clear"
+            ]
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "additionalProperties": false
+      },
+      "example": {
+        "decision": "revise"
+      }
+    }
+  },
+  "limits": {
+    "inlineBytesExclusive": 1000000,
+    "requestBytes": 1048576,
+    "reviewBytes": 16384,
+    "notes": 8,
+    "noteUtf16Units": 240,
+    "annotatedSnapshotBytes": 14000,
+    "bridgeBytes": 15000
+  }
+}

@@ -24,7 +24,40 @@
         "Look for slipping",
         "A plan describes when support should happen. To check for slipping, follow the heel and toe relative to the floor while the character moves. The ankle can travel as a foot rolls onto the toe. In the 2D example below the sole stays flat, so the ankle drift is easier to interpret."
       ]
-    ]
+    ],
+    "exercise": {
+      "view": {
+        "motion": "Walk",
+        "view": "full",
+        "frame": 0,
+        "variant": "B",
+        "paused": false
+      },
+      "prepare": [
+        {
+          "method": "session.show",
+          "params": {
+            "motion": "Walk",
+            "view": "feet",
+            "frame": 14,
+            "paused": true
+          }
+        }
+      ],
+      "goal": {
+        "motion": "Walk",
+        "paused": true,
+        "plannedSupport": [
+          "L",
+          "R"
+        ]
+      },
+      "hint": "Use Walk and B to see the support plan.",
+      "controls": [
+        "ml-frame"
+      ],
+      "success": "Frame 15 · Both feet have planned support for one frame. A moving foot could still slip during this interval."
+    }
   },
   {
     "file": "compare-glb-animations.html",
@@ -55,7 +88,31 @@
         "Run a negative check",
         "With Changes only selected, switch to Walk. The two exports share the same walk, so the robot disappears. Switch back to Single to see the unchanged mesh. The 2 mm cutoff belongs to this display and says nothing about an acceptable animation error."
       ]
-    ]
+    ],
+    "exercise": {
+      "view": {
+        "motion": "Salute",
+        "view": "full",
+        "turn": -0.85,
+        "tilt": 0.21,
+        "frame": 15,
+        "variant": "B",
+        "paused": true,
+        "mode": "split"
+      },
+      "prepare": [],
+      "goal": {
+        "motion": "Salute",
+        "frame": 15,
+        "paused": true,
+        "mode": "changes"
+      },
+      "hint": "Use the comparison menu above the robot. A is the original pose, B is the correction.",
+      "controls": [
+        "ml-mode"
+      ],
+      "success": "The right arm moved. Orange shows displacement of at least 2 mm. The hand follows the upper arm even though its own rotation did not change."
+    }
   },
   {
     "file": "annotate-3d-poses.html",
@@ -86,7 +143,44 @@
         "Know when to mark again",
         "A point is stored relative to three vertices on the displayed mesh. A new topology can put the same triangle number somewhere else. For a different mesh, create a fresh review and mark the point again. Notes here stay in this page until reload."
       ]
-    ]
+    ],
+    "exercise": {
+      "view": {
+        "motion": "Salute",
+        "view": "full",
+        "turn": -0.85,
+        "tilt": 0.21,
+        "frame": 12,
+        "variant": "B",
+        "paused": true
+      },
+      "prepare": [
+        {
+          "method": "session.show",
+          "params": {
+            "motion": "Salute",
+            "view": "full",
+            "turn": -0.85,
+            "tilt": 0.21,
+            "frame": 12,
+            "variant": "B",
+            "paused": true
+          }
+        },
+        {
+          "method": "selection.markJoint",
+          "params": {
+            "joint": "arm.R"
+          }
+        }
+      ],
+      "goal": {
+        "newNote": true
+      },
+      "hint": "Use the arm shortcut for a keyboard selection. Notes stay on this page until reload.",
+      "controls": [],
+      "success": "Note saved. Move the timeline, then use Go to on your note to return to its original frame and camera."
+    }
   },
   {
     "file": "review-animation-revisions.html",
@@ -117,6 +211,44 @@
         "Carry the review into a conversation",
         "Frame data lets you inspect the current view, notes and decision. The public guide sends no feedback to a server. In a local Codex review, discuss the frame with the agent and request a correction on a separate export. A new candidate starts without the previous decision."
       ]
-    ]
+    ],
+    "exercise": {
+      "view": {
+        "motion": "Salute",
+        "view": "full",
+        "turn": -0.85,
+        "tilt": 0.21,
+        "frame": 15,
+        "variant": "B",
+        "paused": true,
+        "mode": "overlay"
+      },
+      "prepare": [
+        {
+          "method": "session.show",
+          "params": {
+            "motion": "Salute",
+            "view": "full",
+            "turn": -0.85,
+            "tilt": 0.21,
+            "frame": 0,
+            "variant": "B",
+            "paused": false,
+            "mode": "overlay",
+            "quarter": true
+          }
+        }
+      ],
+      "goal": {
+        "motion": "Salute",
+        "hasDecision": true
+      },
+      "hint": "Choose either verdict. This practice review stays in your browser.",
+      "controls": [
+        "ml-accept",
+        "ml-revise"
+      ],
+      "success": "Decision recorded. Frame data shows the pose, your notes and the verdict. In Codex you can discuss them in your next message."
+    }
   }
 ]

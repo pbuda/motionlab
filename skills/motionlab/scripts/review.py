@@ -7,9 +7,10 @@ import json
 import math
 import re
 import struct
-import sys
 
+from audit_motion import unique_object
 from glb import check
+from ml_contract import LIMITS, REVIEW_VERSIONS
 
 MAX_PACKET = 256 * 1024 * 1024
 
@@ -61,37 +62,37 @@ def dominant_joint(data, mapping, tri, bary):
     return mapping[weights.index(max(weights))]
 
 
-def selection(args):
-    if str(args.state)=="-":
-        raw = sys.stdin.buffer.read(16385)
+def selection(preview, state, glb=None, reference=None):
+    if isinstance(state,dict):
+        raw = json.dumps(state, ensure_ascii=False, allow_nan=False, separators=(",",":")).encode()
     else:
-        with args.state.open("rb") as stream:
-            raw = stream.read(16385)
-    check(len(raw) <= 16384, "Selection exceeds 16 KiB")
-    packet = json.loads(raw.decode("utf-8-sig"))
+        with state.open("rb") as stream:
+            raw = stream.read(LIMITS["reviewBytes"]+1)
+    check(len(raw) <= LIMITS["reviewBytes"], "Selection exceeds 16 KiB")
+    packet = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique_object)
     check(isinstance(packet,dict), "Missing frame data")
     state = packet.get("modelContent", packet.get("state", packet))
     check(isinstance(state,dict), "Missing frame data")
-    info, data, key = read_preview(args.preview)
+    info, data, key = read_preview(preview)
     check(state.get("preview")==key, "Selection belongs to another preview")
-    check(info.get("reviewVersion") in (2,3) and state.get("version") in (2,3)
+    check(info.get("reviewVersion") in REVIEW_VERSIONS and state.get("version") in REVIEW_VERSIONS
           and state["version"]>=info["reviewVersion"],
           "Unconfirmed legacy selection. Pause in an updated viewer.")
     check(state.get("paused") is True, "Playback is moving. Pause or use Discuss frame.")
     check(state.get("source")==info["sha"] and state.get("reference")==info["reference"],
           "Source hashes do not match preview")
-    for path, digest in [(args.glb,info["sha"]), (args.reference,info["reference"])]:
+    for path, digest in [(glb,info["sha"]), (reference,info["reference"])]:
         if path:
             check(hashlib.sha256(path.read_bytes()).hexdigest()==digest,
                   "Input GLB has changed since this preview")
     start, camera, planned = validate_view(info, data, state)
     notes = state.get("notes",[])
-    check(isinstance(notes,list) and len(notes)<=8, "Maximum 8 annotations")
+    check(isinstance(notes,list) and len(notes)<=LIMITS["notes"], "Maximum 8 annotations")
     start["notes"] = []
     for note in notes:
         check(isinstance(note,dict) and note.get("pin"), "Annotation needs a surface point")
         text = note.get("text")
-        check(isinstance(text,str) and text.strip() and len(text.encode("utf-16-le"))<=480,
+        check(isinstance(text,str) and text.strip() and len(text.encode("utf-16-le"))<=2*LIMITS["noteUtf16Units"],
               "Annotation needs 1 to 240 characters")
         item, _, _ = validate_view(info, data, note)
         item.pop("paused")
@@ -101,7 +102,7 @@ def selection(args):
           "Invalid decision for variant B")
     start["decision"] = decision
     report = dict(preview=key,source=info["sha"],reference=info["reference"],camera=camera,
-                  verifiedCurrent=bool(args.glb),verifiedReference=bool(args.reference),
+                  verifiedCurrent=bool(glb),verifiedReference=bool(reference),
                   plannedSupport=planned,gridMM=info["gridMM"],**start)
     return info, data, start, report
 

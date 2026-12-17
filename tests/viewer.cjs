@@ -25,6 +25,11 @@ async function test(){
     await p.goto(pathToFileURL(path.join(dir,'plain.html')).href)
     await p.waitForFunction(()=>document.querySelector('.ml-loading').hidden)
     assert.equal(await p.locator('#ml-earlier').isVisible(),false)
+    const unpaired=await p.evaluate(()=>{
+      const api=document.querySelector('[id^="motion-"]').motionlab
+      return api.call({apiVersion:1,method:'compare.mode',params:{mode:'overlay'}})
+    })
+    assert.equal(unpaired.error.code,'unavailable')
     assert.equal(await p.locator('.ml-stance span').textContent(),'Support unknown')
     await p.waitForFunction(()=>Number(document.querySelector('#ml-frame').value)>0)
     await p.locator('#ml-discuss').click()

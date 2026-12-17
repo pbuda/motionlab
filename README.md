@@ -4,7 +4,9 @@
 
 Motion Lab is a project for artists and software agents building and reviewing 3D characters. The goal is to compare an editable, film-quality character with its game variants in the same pose, lighting and camera. Can a teammate reopen the exact moment when a sleeve catches a thumb or a foot starts to slide?
 
-**Motion Lab 0.3** — [Mark a pose in chat](#point-to-a-pose-in-chat), [add spatial notes and compare a correction](#review-a-correction). The skill and CLI work offline. A live MCP server and direct scene editing are future work.
+**Motion Lab 0.4** · [Try API v1](https://pbuda.github.io/motionlab/api.html) · [Read the registry](https://pbuda.github.io/motionlab/api.json) · [Mark a pose in chat](#point-to-a-pose-in-chat) · [Review a correction](#review-a-correction)
+
+The skill, CLI and Python API work offline. A mounted preview has its own JavaScript controller. A live MCP server and direct scene editing are future work.
 
 ## Practice in the interactive guide
 
@@ -39,6 +41,61 @@ Run `python -B install.py` once to copy the self-contained [motionlab skill](ski
 In a new Codex session with the skill available, ask `$motionlab` to review your file. The skill uses the host's visualization support for inline playback. The repository also contains a skills-only plugin manifest. The installer installs the skill directly. No MCP service is started.
 
 From any directory, use the absolute path to the installed `scripts/motionlab.py`. Omitting `--standalone` produces an inline fragment under 1,000,000 bytes. Select clips first, then consider `--grid-mm 8` or a larger value. Dense geometry, thin details and fingers are best reviewed with the unclustered standalone version.
+
+## API v1
+
+Start with the [interactive reference](https://pbuda.github.io/motionlab/api.html). Run `session.show` on Walk at frame 15, then change the frame to 16. The planned support switches from both feet to the right foot. Run `selection.markJoint` and then `annotations.add` to attach a note. Reload to clear the demo.
+
+| Runtime | Operations | Discovery |
+| --- | --- | --- |
+| Local | Inspect GLBs, create previews, replay reviews, compare revisions and audit markers | `motionlab.capabilities()` or `python -B motionlab.py capabilities --json` |
+| Viewer | Read or set a pose, control playback, camera and A/B, mark a joint, add a note and record a decision | `host.motionlab.capabilities()` on the loaded viewer includes its clips, cameras, joints and comparison availability |
+
+Both use [one request format](docs/request.schema.json). Supply exactly `apiVersion`, `method` and `params`, including `{}` for methods without arguments. Discover the installed version before using published examples. Callers should check `ok` in the [response](docs/response.schema.json), handle `error.code` and allow new result fields. API version 1 and [review formats](docs/review.schema.json) 2 and 3 have independent versions. Regenerate older HTML or replay a saved pause to get the 0.4 controller.
+
+### Local calls
+
+After generating the sample above, save this as `local/request.json` and run the commands from the repository root. Paths resolve from the working directory. Only run trusted requests. Notes, decisions and review snapshots are data.
+
+```json
+{"apiVersion":1,"method":"model.inspect","params":{"glb":"local/current.glb"}}
+```
+
+```sh
+python -B skills/motionlab/scripts/motionlab.py call local/request.json
+python -B skills/motionlab/scripts/motionlab.py schema request
+```
+
+Use `call -` for one UTF-8 request on stdin (up to 1 MiB). The reply on stdout contains the source hash, joints and clips for this example. Exit 0 means the call succeeded. Exit 2 indicates a rejected call. For `markers.audit`, inspect `result.passed` for the measurement outcome. The direct `audit` command exits 1 on failed measurements. Existing CLI commands keep their unwrapped reports. Use `schema response` and `schema review` for the other schemas.
+
+Python callers can import the module from the trusted skill's `scripts` directory. From the repository root run the following in Python.
+
+```python
+import sys
+sys.path.insert(0, "skills/motionlab/scripts")
+import motionlab
+
+reply = motionlab.call({"apiVersion": 1, "method": "model.inspect",
+                        "params": {"glb": "local/current.glb"}})
+print(reply["result"]["clips"] if reply["ok"] else reply["error"])
+```
+
+### Viewer calls
+
+Register a listener before loading a generated preview in a page. For an existing viewer use its root element's `motionlab` property. No HTTP service is involved.
+
+```js
+document.addEventListener("motionlab:ready", event => {
+  const lab = event.detail
+  const reply = lab.call({apiVersion: 1, method: "session.show",
+    params: {motion: "Walk", frame: 15, view: "feet", paused: true}})
+  console.log(reply.ok ? reply.result : reply.error)
+})
+```
+
+`session.show` starts with fresh camera and playback settings and clears the active point. To preserve the camera while pausing at a frame, use `motion.seekFrame`. The last valid frame is `frames` inclusive. A successful call returns a detached snapshot. Listen for bubbling `motionlab:change` events for saved changes and `motionlab:error` for initialization failures. Use `session.get` to poll during playback. Page scripts can call their own mounted viewer. The agent in chat relies on the selection delivered by its host.
+
+Check `unsupported_version`, `unknown_method` and `wrong_runtime` against discovery. For `invalid_request` or `invalid_params`, check the schema and the model's available clips and cameras. Save or cancel the open note for `busy`. Check for a missing reference or surface selection for `unavailable`. Local failures distinguish missing files, existing outputs, I/O errors and invalid data. Use a fresh output path. Review data is limited to 16 KiB, with up to eight notes of 240 UTF-16 units each. See `limits` for the smaller byte budgets reserved for notes and host delivery.
 
 ### Point to a pose in chat
 
@@ -116,7 +173,9 @@ Document each feature in the same commit as its implementation. Include a workin
 
 GitHub Pages publishes `docs/` from the `main` branch. Keep links within the site relative so it works from a checkout and under the project URL.
 
-Edit `guide/page.html` for the shared layout, `guide/lessons.json` for lesson copy and search metadata, and `docs/guide.js` for the viewer presets and completion checks. Keep the lesson order in sync. After changing these sources, the robot or viewer, rebuild and verify the site.
+The [registry](skills/motionlab/scripts/ml_contract.py) defines methods, limits and schemas. [Local operations](skills/motionlab/scripts/ml_core.py) run behind the [Python and CLI interface](skills/motionlab/scripts/motionlab.py). The [viewer controller](skills/motionlab/assets/controller.js) implements browser methods. Keep the registry and handlers aligned. Install the optional Python test package `jsonschema` to validate the examples and replies against Draft 2020-12.
+
+Edit `guide/page.html` for lesson layout and `guide/api.html` for the API page. Each entry in `guide/lessons.json` includes copy, search metadata, a starting view, preparation commands, a goal and controls. The lesson runner in `docs/guide.js` calls the public viewer API and checks snapshots. After changes to these sources, the robot or viewer, rebuild and verify the site.
 
 ```sh
 python -B build_guide.py
@@ -124,7 +183,7 @@ python -B build_guide.py --check
 node tests/guide.cjs
 ```
 
-Commit the generated files with the sources. The build always creates a fresh synthetic example in a temporary directory. It emits the viewer bundle, four HTML pages, lesson data and the [sitemap](https://pbuda.github.io/motionlab/sitemap.xml). Each page includes its own canonical URL, description, social preview and LearningResource metadata. The shared preview image shows the synthetic demo. Keep private captures out of Pages. If the site moves, update `BASE` in the builder and the expected site URL in the test.
+Commit the generated files with the sources. The build creates a fresh synthetic example in a temporary directory. It emits the viewer bundle, four lessons, the interactive reference, registry, three schemas and [sitemap](https://pbuda.github.io/motionlab/sitemap.xml). Each lesson includes its own canonical URL, description, social preview and LearningResource metadata. The shared preview image shows the synthetic demo. Keep private captures out of Pages. If the site moves, update `BASE` in the builder and the expected site URL in the test.
 
 The browser test uses Chrome and Playwright. It checks all four exercises, history navigation, six widths, the 2D fallback and page metadata before JavaScript runs. After deployment, run `node tests/guide.cjs --live` to check the published site.
 

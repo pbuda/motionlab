@@ -7,6 +7,8 @@
 
 ## Document every feature when you implement it
 
+- Define API operations and limits in `skills/motionlab/scripts/ml_contract.py`. Add a runtime handler, a working example and tests for success and rejection. Use the public controller and saved snapshots in lessons. Keep private renderer internals out of the guide. Run `python -B build_guide.py --check` and the Python suite before publishing.
+
 - Include documentation in the same commit as each new feature or behavior change. A feature is complete once its documentation and verification are up to date.
 - Update the relevant README instructions and examples. Keep the guide in `docs/` current for user-facing changes and `skills/motionlab/SKILL.md` current for changes to agent workflows. Move delivered work out of the roadmap.
 - Explain how to use the feature, what result to expect and any limitations or fallback. Distinguish the local build from the published demo. Use synthetic examples and keep private review data out of the repository.

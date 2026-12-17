@@ -106,6 +106,52 @@ async function test(){
     assert.equal(await $('#drift').textContent(),'80 mm')
     await click('#fixed')
     assert.equal(await $('#drift').textContent(),'0 mm')
+    await p.goto(site+'api.html')
+    await $('#run:enabled').waitFor()
+    await click('#run')
+    assert.match(await $('#status').textContent(),/Frame 15.*Support L \+ R/)
+    const registry = JSON.parse(fs.readFileSync(path.join(root,'api.json'),'utf8'))
+    const methods = Object.keys(registry.methods).filter(k=>registry.methods[k].runtime==='viewer')
+    assert.deepEqual(await $('#method option').allTextContents(),methods)
+    for(const method of methods){
+      await $('#method').selectOption(method)
+      await click('#run')
+      const response=JSON.parse(await $('#response pre').textContent())
+      assert.equal(response.ok,true,JSON.stringify(response.error))
+      assert.equal(response.method,method)
+      assert.equal(response.apiVersion,1)
+    }
+    const checks=await p.evaluate(()=>{
+      const api=document.querySelector('#robot > [id^="motion-"]').motionlab
+      const call=(method,params={})=>api.call({apiVersion:1,method,params})
+      const value=()=>call('session.get').result
+      const before=value(), copy=value()
+      copy.notes.length=0
+      const methods=api.capabilities().methods
+      delete methods['motion.play']
+      const errors=[
+        call('camera.orbit',{turn:0,tilt:1,zoom:-1}),
+        call('session.show',{motion:'Walk',frame:1000}),
+        call('session.show',{motion:'Walk',paused:'true'}),
+        call('motion.seekFrame',{frame:1,extra:true}),
+        call('motion.play',{quarter:1}),
+        call('selection.markJoint',{joint:'unknown'}),
+        call('model.inspect',{glb:'current.glb'}),
+        call('unknown'),
+        api.call({apiVersion:2,method:'session.get',params:{}})
+      ]
+      return {codes:errors.map(r=>r.error.code),detached:!!api.capabilities().methods['motion.play'],
+        unchanged:JSON.stringify(before)===JSON.stringify(value()),notes:value().notes.length}
+    })
+    assert.deepEqual(checks,{codes:['invalid_params','invalid_params','invalid_params','invalid_params',
+      'invalid_params','unavailable','wrong_runtime','unknown_method','unsupported_version'],
+      detached:true,unchanged:true,notes:1})
+    for(const width of [320,768,1280])await overflow(width)
+    await $('#request').fill('{')
+    await click('#run')
+    assert.match(await $('#status').textContent(),/Invalid JSON/)
+    await click('#reset')
+    assert.equal(JSON.parse(await $('#request').inputValue()).method,'review.decide')
     await p.addInitScript(()=>{HTMLCanvasElement.prototype.getContext=()=>null})
     await p.goto(site)
     await $('#result a[href="#demo"]').waitFor()
@@ -125,7 +171,7 @@ async function test(){
       assert.equal(await raw.locator('h1').count(),1)
       assert.equal(JSON.parse(await raw.locator('#schema').textContent()).name,lessons[i].topic)
     }
-    console.log((live?'Public':'Local')+' guide passed · four exercises, page metadata, six widths, history, 2D and fallback')
+    console.log((live?'Public':'Local')+' guide passed · exercises, viewer API, invalid inputs, metadata, widths, history, 2D and fallback')
   }finally{await browser.close()}
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

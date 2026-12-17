@@ -1,6 +1,6 @@
 {
   "name": "motionlab",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Annotate animated GLB characters in 3D, compare motion corrections and replay a review in Codex.",
   "skills": "./skills/",
   "interface": {

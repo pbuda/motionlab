@@ -1,0 +1,781 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Motion Lab request",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": 1
+        },
+        "method": {
+          "const": "model.inspect"
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "glb": {
+              "type": "string",
+              "minLength": 1,
+              "format": "path",
+              "description": "Current B export"
+            }
+          },
+          "required": [
+            "glb"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "apiVersion",
+        "method",
+        "params"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": 1
+        },
+        "method": {
+          "const": "preview.create"
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "glb": {
+              "type": "string",
+              "minLength": 1,
+              "format": "path",
+              "description": "Current B export"
+            },
+            "output": {
+              "type": "string",
+              "minLength": 1,
+              "format": "path",
+              "description": "New HTML path. Existing files are protected."
+            },
+            "reference": {
+              "type": "string",
+              "minLength": 1,
+              "format": "path",
+              "description": "Reference A export on the same rig"
+            },
+            "metadata": {
+              "type": "string",
+              "minLength": 1,
+              "format": "path",
+              "description": "Optional support plan for B"
+            },
+            "clip": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1,
+              "uniqueItems": true,
+              "description": "Clip names in playback order"
+            },
+            "fps": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 480,
+              "description": "Sampling rate in Hz"
+            },
+            "root": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Tracking joint name"
+            },
+            "frame": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Frame index, starting at zero"
+            },
+            "camera": {
+              "type": "string",
+              "minLength": 1,
+              "default": "full",
+              "description": "full, side, iso, feet or hand/wrist joint name"
+            },
+            "variant": {
+              "type": "string",
+              "enum": [
+                "A",
+                "B"
+              ],
+              "default": "B"
+            },
+            "grid_mm": {
+              "type": "number",
+              "minimum": 0,
+              "default": 0,
+              "description": "Vertex clustering in mm. Zero keeps all vertices."
+            },
+            "standalone": {
+              "type": "boolean",
+              "default": false,
+              "description": "Complete offline HTML without the inline size cap"
+            }
+          },
+          "required": [
+            "glb",
+            "output"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "apiVersion",
+        "method",
+        "params"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": 1
+        },
+        "method": {
+          "const": "review.replay"
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "preview": {
+              "type": "string",
+              "minLength": 1,
+              "format": "path",
+              "description": "Original HTML preview"
+            },
+            "state": {
+              "type": [
+                "string",
+                "object"
+              ],
+              "minLength": 1,
+              "description": "Review JSON path or an inline selection object"
+            },
+            "glb": {
+              "type": "string",
+              "minLength": 1,
+              "format": "path",
+              "description": "Current B export"
+            },
+            "reference": {
+              "type": "string",
+              "minLength": 1,
+              "format": "path",
+              "description": "Reference A export on the same rig"
+            },
+            "standalone": {
+              "type": "boolean",
+              "default": false,
+              "description": "Complete offline HTML without the inline size cap"
+            },
+            "output": {
+              "type": "string",
+              "minLength": 1,
+              "format": "path",
+              "description": "New HTML path. Existing files are protected."
+            }
+          },
+          "required": [
+            "preview",
+            "state"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "apiVersion",
+        "method",
+        "params"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": 1
+        },
+        "method": {
+          "const": "review.revise"
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "preview": {
+              "type": "string",
+              "minLength": 1,
+              "format": "path",
+              "description": "Original HTML preview"
+            },
+            "state": {
+              "type": [
+                "string",
+                "object"
+              ],
+              "minLength": 1,
+              "description": "Review JSON path or an inline selection object"
+            },
+            "glb": {
+              "type": "string",
+              "minLength": 1,
+              "format": "path",
+              "description": "Current B export"
+            },
+            "reference": {
+              "type": "string",
+              "minLength": 1,
+              "format": "path",
+              "description": "Reference A export on the same rig"
+            },
+            "standalone": {
+              "type": "boolean",
+              "default": false,
+              "description": "Complete offline HTML without the inline size cap"
+            },
+            "output": {
+              "type": "string",
+              "minLength": 1,
+              "format": "path",
+              "description": "New HTML path. Existing files are protected."
+            },
+            "candidate": {
+              "type": "string",
+              "minLength": 1,
+              "format": "path",
+              "description": "Candidate GLB with the same preview mesh and rig"
+            },
+            "metadata": {
+              "type": "string",
+              "minLength": 1,
+              "format": "path",
+              "description": "Optional support plan for B"
+            },
+            "play": {
+              "type": "boolean",
+              "default": false,
+              "description": "Play from the saved frame"
+            }
+          },
+          "required": [
+            "preview",
+            "state",
+            "glb",
+            "candidate",
+            "output"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "apiVersion",
+        "method",
+        "params"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": 1
+        },
+        "method": {
+          "const": "markers.audit"
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "clip": {
+              "type": "string",
+              "minLength": 1,
+              "format": "path",
+              "description": "World marker JSON"
+            },
+            "reference": {
+              "type": "string",
+              "minLength": 1,
+              "format": "path",
+              "description": "Baseline marker JSON"
+            },
+            "same_checks": {
+              "type": "boolean",
+              "default": false,
+              "description": "Require matching reference coverage"
+            },
+            "lock": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Marker names to compare"
+            },
+            "bone_mm": {
+              "type": "number",
+              "minimum": 0,
+              "default": 1,
+              "description": "Limit in millimetres"
+            },
+            "plant_mm": {
+              "type": "number",
+              "minimum": 0,
+              "default": 5,
+              "description": "Limit in millimetres"
+            },
+            "seam_mm": {
+              "type": "number",
+              "minimum": 0,
+              "default": 1,
+              "description": "Limit in millimetres"
+            },
+            "lock_mm": {
+              "type": "number",
+              "minimum": 0,
+              "default": 0.1,
+              "description": "Limit in millimetres"
+            }
+          },
+          "required": [
+            "clip"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "apiVersion",
+        "method",
+        "params"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": 1
+        },
+        "method": {
+          "const": "session.get"
+        },
+        "params": {
+          "type": "object",
+          "properties": {},
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "apiVersion",
+        "method",
+        "params"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": 1
+        },
+        "method": {
+          "const": "session.show"
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "motion": {
+              "type": "string",
+              "minLength": 1
+            },
+            "frame": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Frame index, starting at zero"
+            },
+            "view": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Preset or joint-N camera ID"
+            },
+            "variant": {
+              "type": "string",
+              "enum": [
+                "A",
+                "B"
+              ]
+            },
+            "mode": {
+              "type": "string",
+              "enum": [
+                "single",
+                "split",
+                "overlay",
+                "changes"
+              ]
+            },
+            "paused": {
+              "type": "boolean"
+            },
+            "quarter": {
+              "type": "boolean"
+            },
+            "turn": {
+              "type": "number"
+            },
+            "tilt": {
+              "type": "number",
+              "minimum": 0.04,
+              "maximum": 1.48
+            },
+            "zoom": {
+              "type": "number",
+              "minimum": 0.52,
+              "maximum": 4
+            }
+          },
+          "required": [
+            "motion"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "apiVersion",
+        "method",
+        "params"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": 1
+        },
+        "method": {
+          "const": "motion.select"
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "motion": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "motion"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "apiVersion",
+        "method",
+        "params"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": 1
+        },
+        "method": {
+          "const": "motion.seekFrame"
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "frame": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Frame index, starting at zero"
+            }
+          },
+          "required": [
+            "frame"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "apiVersion",
+        "method",
+        "params"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": 1
+        },
+        "method": {
+          "const": "motion.play"
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "quarter": {
+              "type": "boolean"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "apiVersion",
+        "method",
+        "params"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": 1
+        },
+        "method": {
+          "const": "motion.pause"
+        },
+        "params": {
+          "type": "object",
+          "properties": {},
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "apiVersion",
+        "method",
+        "params"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": 1
+        },
+        "method": {
+          "const": "camera.preset"
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "view": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Preset or joint-N camera ID"
+            }
+          },
+          "required": [
+            "view"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "apiVersion",
+        "method",
+        "params"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": 1
+        },
+        "method": {
+          "const": "camera.orbit"
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "turn": {
+              "type": "number"
+            },
+            "tilt": {
+              "type": "number",
+              "minimum": 0.04,
+              "maximum": 1.48
+            },
+            "zoom": {
+              "type": "number",
+              "minimum": 0.52,
+              "maximum": 4
+            }
+          },
+          "required": [
+            "turn",
+            "tilt",
+            "zoom"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "apiVersion",
+        "method",
+        "params"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": 1
+        },
+        "method": {
+          "const": "compare.mode"
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": [
+                "single",
+                "split",
+                "overlay",
+                "changes"
+              ]
+            },
+            "variant": {
+              "type": "string",
+              "enum": [
+                "A",
+                "B"
+              ]
+            }
+          },
+          "required": [
+            "mode"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "apiVersion",
+        "method",
+        "params"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": 1
+        },
+        "method": {
+          "const": "selection.markJoint"
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "joint": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "joint"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "apiVersion",
+        "method",
+        "params"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": 1
+        },
+        "method": {
+          "const": "annotations.add"
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "apiVersion",
+        "method",
+        "params"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": 1
+        },
+        "method": {
+          "const": "review.decide"
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "decision": {
+              "type": "string",
+              "enum": [
+                "accept",
+                "revise",
+                "clear"
+              ]
+            }
+          },
+          "required": [
+            "decision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "apiVersion",
+        "method",
+        "params"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

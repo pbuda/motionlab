@@ -23,7 +23,7 @@
     <span class="text-muted" id="ml-sync" role="status"></span>
   </div>
   <div id="ml-editor" hidden>
-    <label class="form-label"><span id="ml-at"></span><input id="ml-comment" type="text" class="form-control" maxlength="240" placeholder="Describe the change…"></label>
+    <label class="form-label"><span id="ml-at"></span><input id="ml-comment" type="text" class="form-control" placeholder="Describe the change…"></label>
     <div class="viz-row">
       <button class="btn btn-primary" type="button" id="ml-save">Save note</button>
       <button class="btn btn-ghost" type="button" id="ml-cancel">Cancel</button>
@@ -86,6 +86,8 @@
 <script>
 (async()=>{
 const host=document.getElementById('motion-__KEY__'), el=s=>host.querySelector(s), loading=el('.ml-loading')
+const offline=!!host.closest('[data-motionlab-offline]')
+const emit=(name,data)=>host.dispatchEvent(new CustomEvent('motionlab:'+name,{bubbles:true,detail:data}))
 try{
 
 const bytes=Uint8Array.from(atob('__DATA__'),x=>x.charCodeAt(0))
@@ -95,6 +97,7 @@ let ptr=0
 const u32=()=>{const v=raw.getUint32(ptr,true);ptr+=4;return v}
 const headerSize=u32()
 const info=JSON.parse(new TextDecoder().decode(new Uint8Array(raw.buffer,ptr,headerSize)))
+const contract=__CONTRACT__, limits=contract.limits
 const replay=__START__
 ptr+=headerSize
 const nv=u32(),ni=u32()
@@ -496,9 +499,10 @@ function display(){
   dirty=true
 }
 const sync=el('#ml-sync'),discuss=el('#ml-discuss'),fallback=el('#ml-fallback')
-const canDiscuss=()=>typeof window.openai?.sendFollowUpMessage==='function'
+const canDiscuss=()=>!offline&&typeof window.openai?.sendFollowUpMessage==='function'
 let revision=0,lastSent=0
 const editor=el('#ml-editor'),comment=el('#ml-comment'),list=el('#ml-list'),warning=el('#ml-warning')
+comment.maxLength=limits.noteUtf16Units
 let notes=[],marks=[],decision=null,draft=null
 const bytesOf=obj=>new TextEncoder().encode(JSON.stringify(obj)).length
 function snapshot(){
@@ -521,7 +525,7 @@ function edit(note,index=-1){
   if(draft){comment.focus();return}
   draft={note,index}
   editor.hidden=false
-  el('#ml-at').textContent=title(note)+' · up to 240 characters'
+  el('#ml-at').textContent=title(note)+' · up to '+limits.noteUtf16Units+' characters'
   warning.textContent=''
   comment.value=note.text||''
   comment.focus()
@@ -566,17 +570,17 @@ el('#ml-add').onclick=()=>{
   playing=false;display();save();edit(snapshot())
 }
 el('#ml-cancel').onclick=cancel
-el('#ml-save').onclick=()=>{
-  if(!draft)return
-  const text=comment.value.trim()
-  if(!text){warning.textContent='Enter a note.';return}
-  const {index,note}=draft
+function saveNote(note,text,index=-1){
+  if(!text||text.length>limits.noteUtf16Units)return 'Enter a note of 1 to '+limits.noteUtf16Units+' characters.'
   const updated=notes.slice()
   updated[index<0?notes.length:index]={...note,text}
-  if(updated.length>8||bytesOf({...selection(),notes:updated})>14000){
-    warning.textContent='Review full. Shorten or remove a note (8 max).';return
+  if(updated.length>limits.notes||bytesOf({...selection(),notes:updated})>limits.annotatedSnapshotBytes){
+    return 'Review full. Shorten or remove a note ('+limits.notes+' max).'
   }
   notes=updated;cancel();playing=false;display();renderNotes();save()
+}
+el('#ml-save').onclick=()=>{
+  if(draft)warning.textContent=saveNote(draft.note,comment.value.trim(),draft.index)||''
 }
 comment.onkeydown=e=>{
   if(e.isComposing)return
@@ -603,12 +607,13 @@ function save(){
   revision=Math.max(Date.now(),revision+1)
   const state=selection()
   lastSent=revision
-  const bridge=window.openai
+  emit('change',structuredClone(state))
+  const bridge=offline?null:window.openai
   const failed=()=>{
     if(lastSent!==state.revision)return
     sync.textContent=playing?'':'Use '+discuss.textContent
   }
-  if(typeof bridge?.setWidgetState!=='function'||bytesOf(state)>15000){
+  if(typeof bridge?.setWidgetState!=='function'||bytesOf(state)>limits.bridgeBytes){
     failed();return
   }
   sync.textContent=playing?'':'Saving view…'
@@ -643,8 +648,8 @@ function valid(m){
   return verified(m)&&[2,3].includes(m.version)&&m.source===info.sha&&m.reference===info.reference&&
     typeof m.paused==='boolean'&&Number.isSafeInteger(m.revision)&&
     (m.decision==null||(info.reference&&['accept','revise'].includes(m.decision)))&&
-    Array.isArray(items)&&items.length<=8&&items.every(n=>verified(n)&&n.pin&&
-      typeof n.text==='string'&&n.text.trim()&&n.text.length<=240)
+    Array.isArray(items)&&items.length<=limits.notes&&items.every(n=>verified(n)&&n.pin&&
+      typeof n.text==='string'&&n.text.trim()&&n.text.length<=limits.noteUtf16Units)
 }
 function restore(s,initial=false){
   const supplied=s?.modelContent
@@ -751,8 +756,9 @@ if(replay?.viewport){
   const [w,h]=replay.viewport
   Object.assign(el('.ml-stage').style,{width:'100%',maxWidth:(492*w/h)+'px',height:'auto',aspectRatio:w+'/'+h,justifySelf:'center'})
 }
-restore(window.openai?.widgetState,true)
+restore(offline?null:window.openai?.widgetState,true)
 window.addEventListener('openai:set_globals',e=>{
+  if(offline)return
   const s=e.detail?.globals
   if(s&&'widgetState' in s)restore(s.widgetState)
   refreshBridge()
@@ -778,9 +784,12 @@ function animate(now){
   requestAnimationFrame(animate)
 }
 requestAnimationFrame(animate)
+__CONTROLLER__
+emit('ready',host.motionlab)
 }catch(error){
   loading.hidden=false
   loading.textContent='Cannot display this 3D view · '+error.message
+  emit('error',{message:error.message})
 }
 })()
 </script>

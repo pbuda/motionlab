@@ -11,7 +11,8 @@ def install(home):
     parent = home / "skills"
     parent.mkdir(parents=True,exist_ok=True)
     target = parent / "motionlab"
-    files = ["SKILL.md", "assets/viewer.html", "assets/page.html",
+    files = ["SKILL.md", "assets/viewer.html", "assets/page.html", "assets/controller.js",
+             "scripts/ml_contract.py", "scripts/ml_core.py",
              "scripts/motionlab.py", "scripts/example.py", "scripts/audit_motion.py",
              "scripts/pack.py", "scripts/glb.py", "scripts/review.py"]
     if target.exists() or target.is_symlink():

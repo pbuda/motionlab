@@ -1,153 +1,186 @@
-"""Offline Motion Lab preview compiler. Python 3.10+ and standard library."""
+"""Motion Lab. Import call, capabilities and schema, or use this CLI."""
 import argparse
-import base64
-import gzip
-import hashlib
 import json
+import math
 from pathlib import Path
 import struct
 import sys
 import zlib
 
-from pack import assemble, check, geometry, load, tracks
-from review import selection
+import ml_core
+from audit_motion import unique_object
+from ml_contract import API_VERSION, LIMITS, METHODS, VERSION, capabilities, schema
 
-ASSETS = Path(__file__).resolve().parents[1] / "assets"
-LIMIT = 1_000_000
-
-
-def render(info, data, standalone=False, start=None):
-    header = json.dumps(info, ensure_ascii=True, separators=(",", ":"), allow_nan=False).encode()
-    payload = struct.pack("<I", len(header)) + header + data
-    encoded = base64.b64encode(gzip.compress(payload, compresslevel=6, mtime=0)).decode()
-    key = hashlib.sha256(payload).hexdigest()[:16]
-    template = (ASSETS/"viewer.html").read_text(encoding="utf-8")
-    page = template.replace("__KEY__",key).replace("__DATA__",encoded)
-    page = page.replace("__START__", json.dumps(start,ensure_ascii=True,allow_nan=False).replace("<","\\u003c"))
-    if standalone:
-        page = (ASSETS/"page.html").read_text(encoding="utf-8").replace("__VIEWER__",page)
-    return page.encode("utf-8")
+__all__ = ["call", "capabilities", "schema", "API_VERSION", "VERSION"]
+HANDLERS = {
+    "model.inspect": ml_core.inspect_model,
+    "preview.create": ml_core.preview,
+    "review.replay": ml_core.replay,
+    "review.revise": ml_core.revise,
+    "markers.audit": ml_core.audit_markers,
+}
 
 
-def write_preview(args, page):
-    check(args.standalone or len(page)<LIMIT,
-          f"Inline preview is {len(page)} bytes. Use --clip, increase --grid-mm or request --standalone.")
-    check(args.output.suffix.lower()==".html","Choose an .html output")
-    with args.output.open("xb") as out:
-        out.write(page)
+def failure(code, message):
+    return dict(apiVersion=API_VERSION, ok=False, error=dict(code=code, message=message))
 
 
-def revise(args):
-    """Keep the original B as A. A correction can only replace motion."""
-    old, packed, start, _ = selection(args)
-    original, candidate = load(args.glb), load(args.candidate)
-    grid = old["gridMM"]
-    fps = old.get("fps") or old["clips"][0]["frames"]/old["clips"][0]["seconds"]
-    root = old["root"]
-    check(all(json.loads(json.dumps(original[k]))==old[k] for k in ("rig","mapping","inv")),
-          "Original rig differs from preview")
-    meta = json.loads(args.metadata.read_text(encoding="utf-8-sig")) if args.metadata else {}
-    names = [c["name"] for c in old["clips"]]
-    info, data, report = assemble(candidate,original,meta,names,fps,grid,old["rig"][root]["name"])
-    check(info["root"]==root and all(a["frames"]==b["frames"]
-          for a,b in zip(info["clips"],old["clips"])), "Sampling changed since review")
-    geom = geometry(original,grid/1000)[0]
-    check(packed.startswith(geom) and data.startswith(geom) and old["colors"]==info["colors"],
-          "Preview mesh or material changed. Create a fresh review.")
-    if grid:
-        check(geometry(original,0)[0]==geometry(candidate,0)[0],
-              "Original mesh changed under clustering. Create a fresh review.")
-    for a,b in zip(info["clips"],old["clips"]):
-        a["loop"]=b["loop"]
-        a["label"]=b["label"]
-    info.update(reviewVersion=3,fps=fps,gridMM=grid,trackA=True,
-                start=dict(frame=start["frame"],view=start["view"],variant="B"))
-    # Keep the annotations on the shared surface. The old A is no longer
-    # in this pair. All notes now navigate to the baseline (previous B).
-    for note in start["notes"]:
-        note.update(variant="A",mode="single")
-    start.update(variant="B",decision=None,paused=not args.play)
-    page = render(info,data,args.standalone,start)
-    write_preview(args,page)
-    return dict(**report,source=info["sha"],reference=info["reference"],bytes=len(page),
-                output=str(args.output),motion=start["motion"],frame=start["frame"],
-                annotations=len(start["notes"]),decision=None)
+def valid(value, rule):
+    kind = rule["type"]
+    if isinstance(kind, list):
+        return any(valid(value,dict(rule,type=k)) for k in kind)
+    if kind=="string":
+        return isinstance(value,str) and rule.get("minLength",0)<=len(value)<=rule.get("maxLength",math.inf) and (
+            "enum" not in rule or value in rule["enum"])
+    if kind=="boolean":
+        return type(value) is bool
+    if kind=="object":
+        return isinstance(value,dict)
+    if kind=="array":
+        return (isinstance(value,list) and len(value)>=rule.get("minItems",0)
+                and all(valid(v,rule["items"]) for v in value)
+                and (not rule.get("uniqueItems") or len(set(value))==len(value)))
+    if kind=="integer" and type(value) is not int:
+        return False
+    return (kind in ("number","integer") and type(value) in (float,int) and math.isfinite(value)
+            and rule.get("minimum",-math.inf)<=value<=rule.get("maximum",math.inf)
+            and value>rule.get("exclusiveMinimum",-math.inf))
+
+
+def arguments(params, rule):
+    if not isinstance(params,dict):
+        raise ValueError("params must be an object")
+    for key in rule["required"]:
+        if key not in params:
+            raise ValueError(f"Missing parameter {key}")
+    args = {}
+    for key, value in params.items():
+        field = rule["properties"].get(key)
+        if not field:
+            raise ValueError(f"Unknown parameter {key}")
+        if not valid(value,field):
+            raise ValueError(f"Invalid {key}. {field.get('description',field['type'])}")
+        if field.get("format")=="path" or (key=="state" and isinstance(value,str)):
+            value = Path(value)
+        args[key] = value
+    for key, field in rule["properties"].items():
+        if "default" in field:
+            args.setdefault(key,field["default"])
+    return args
+
+
+def call(request):
+    """Run one trusted local request. Returns a JSON-compatible success or error object."""
+    if not isinstance(request,dict) or set(request)!={"apiVersion","method","params"}:
+        return failure("invalid_request","Expected apiVersion, method and params")
+    if type(request["apiVersion"]) is not int or request["apiVersion"]!=API_VERSION:
+        return failure("unsupported_version",f"Expected apiVersion {API_VERSION}")
+    method = request["method"]
+    if not isinstance(method,str) or method not in METHODS:
+        return failure("unknown_method","See capabilities for supported methods")
+    if method not in HANDLERS:
+        return failure("wrong_runtime","This operation needs a running viewer")
+    try:
+        args = arguments(request["params"], METHODS[method]["params"])
+    except (ValueError,TypeError,OverflowError) as error:
+        return failure("invalid_params",str(error))
+    try:
+        result = HANDLERS[method](**args)
+        return dict(apiVersion=API_VERSION,method=method,ok=True,result=result)
+    except FileExistsError as error:
+        return failure("output_exists",str(error))
+    except FileNotFoundError as error:
+        return failure("not_found",str(error))
+    except OSError as error:
+        return failure("io_error",str(error))
+    except (ValueError,TypeError,KeyError,IndexError,struct.error,ArithmeticError,
+            AttributeError,EOFError,zlib.error,RecursionError) as error:
+        return failure("invalid_data",str(error) or "Invalid input")
+
+
+def parser():
+    cli = argparse.ArgumentParser(description="Motion Lab offline motion review")
+    cli.add_argument("--version",action="version",version=VERSION)
+    sub = cli.add_subparsers(dest="command", required=True)
+    for name in ("capabilities","schema","call"):
+        p = sub.add_parser(name,help={"capabilities":"List supported operations and limits",
+            "schema":"Read a JSON Schema","call":"Execute a local JSON request from a file or stdin"}[name])
+        if name=="schema":
+            p.add_argument("name",choices=("request","response","review"))
+        elif name=="call":
+            p.add_argument("file",nargs="?",default="-")
+        else:
+            p.add_argument("--json",action="store_true",help="Machine-readable output (default)")
+    for method, spec in METHODS.items():
+        if spec["runtime"]!="local":
+            continue
+        p = sub.add_parser(spec["cli"],help=spec["summary"],description=spec["summary"],
+                           argument_default=argparse.SUPPRESS)
+        p.set_defaults(method=method)
+        rule = spec["params"]
+        for key, field in rule["properties"].items():
+            options = {"help":field.get("description",key)}
+            if key==spec["positional"]:
+                p.add_argument(key,**options)
+                continue
+            flags = ["--"+key.replace("_","-")]
+            if key=="output":
+                flags.insert(0,"-o")
+            if field["type"]=="boolean":
+                options.update(action="store_true")
+            if field["type"]=="array":
+                options.update(action="append")
+            if field["type"] in ("integer","number"):
+                options.update(type=int if field["type"]=="integer" else float)
+            if "enum" in field:
+                options.update(choices=field["enum"])
+            p.add_argument(*flags,required=key in rule["required"],**options)
+    return cli
+
+
+def read_json(path, limit):
+    def reject(value):
+        raise ValueError(f"Invalid JSON number {value}")
+    if path=="-":
+        data = sys.stdin.buffer.read(limit+1)
+    else:
+        with Path(path).open("rb") as stream:
+            data = stream.read(limit+1)
+    if len(data)>limit:
+        raise ValueError(f"Input exceeds {limit} bytes")
+    return json.loads(data.decode("utf-8-sig"), object_pairs_hook=unique_object, parse_constant=reject)
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    sub = parser.add_subparsers(dest="command", required=True)
-    for command in ("inspect", "preview"):
-        p = sub.add_parser(command)
-        p.add_argument("glb", type=Path)
-    p.add_argument("-o","--output",type=Path,required=True)
-    p.add_argument("--metadata",type=Path)
-    p.add_argument("--reference",type=Path,help="A animation on B mesh and materials")
-    p.add_argument("--clip",action="append",help="Repeat for each desired clip")
-    p.add_argument("--fps",type=float,help="Sampling rate, defaults to metadata fps or 30")
-    p.add_argument("--root",help="Joint to track horizontally")
-    p.add_argument("--frame",type=int,help="Start paused on a sample of the first selected clip")
-    p.add_argument("--camera",default="full",help="full, side, iso, feet or a hand/wrist joint name")
-    p.add_argument("--variant",choices=["A","B"],default="B")
-    p.add_argument("--grid-mm",type=float,default=0,help="Optional vertex clustering cell size in mm")
-    p.add_argument("--standalone",action="store_true",help="Complete offline HTML, no inline size cap")
-    replay = sub.add_parser("replay",help="Validate and reopen a paused chat selection")
-    replay.add_argument("preview",type=Path,help="Original local Motion Lab HTML")
-    replay.add_argument("--state",type=Path,required=True,help="Selection JSON file or - for stdin")
-    replay.add_argument("--glb",type=Path,help="Verify the current GLB hash")
-    replay.add_argument("--reference",type=Path,help="Verify the reference GLB hash")
-    replay.add_argument("--standalone",action="store_true")
-    replay.add_argument("-o","--output",type=Path,help="Omit to validate and report only")
-    update = sub.add_parser("revise",help="Compare a corrected GLB with the reviewed B at the saved pose")
-    update.add_argument("preview",type=Path)
-    update.add_argument("--state",type=Path,required=True)
-    update.add_argument("--glb",type=Path,required=True,help="Original B export")
-    update.add_argument("--reference",type=Path,help="Verify old A if supplied")
-    update.add_argument("--candidate",type=Path,required=True,help="New motion on the identical mesh")
-    update.add_argument("--metadata",type=Path,help="Optional support plan for the candidate")
-    update.add_argument("--play",action="store_true",help="Play from the saved frame instead of holding it")
-    update.add_argument("--standalone",action="store_true")
-    update.add_argument("-o","--output",type=Path,required=True)
-    args = parser.parse_args()
-    if args.command=="revise":
-        return revise(args)
-    if args.command=="replay":
-        info, data, start, report = selection(args)
-        if args.output:
-            page = render(info,data,args.standalone,start)
-            write_preview(args,page)
-            report.update(bytes=len(page),output=str(args.output))
-        return report
-    model = load(args.glb)
-    if args.command=="inspect":
-        return dict(sha256=model["sha"],joints=[model["rig"][j]["name"] for j in model["mapping"]],
-                    clips=[dict(name=n,duration_s=tracks(model,n)[1]) for n in model["clips"]])
-    ref = load(args.reference) if args.reference else None
-    meta = json.loads(args.metadata.read_text(encoding="utf-8-sig")) if args.metadata else {}
-    info, data, report = assemble(model,ref,meta,args.clip,args.fps,args.grid_mm,args.root)
-    check(args.frame is None or 0<=args.frame<=info["clips"][0]["frames"], "Frame out of bounds")
-    check(args.variant=="B" or ref, "Variant A requires --reference")
-    camera = args.camera
-    if camera not in ("full","side","iso","feet"):
-        hands = [i for i,n in enumerate(info["rig"]) if n["name"]==camera
-                 and any(part in camera.lower() for part in ("hand","wrist"))]
-        check(len(hands)==1,"Unknown or ambiguous camera")
-        camera = f"joint-{hands[0]}"
-    info["reviewVersion"] = 3
-    info["fps"] = report["fps"]
-    info["gridMM"] = args.grid_mm
-    info["start"] = dict(frame=args.frame,view=camera,variant=args.variant)
-    page = render(info,data,args.standalone)
-    write_preview(args,page)
-    return dict(**report,sha256=info["sha"],reference=info["reference"],bytes=len(page),
-                output=str(args.output),clips=[c["name"] for c in info["clips"]],
-                support={c["name"]:("planned" if c["plants"] is not None else "unknown") for c in info["clips"]},
-                limitations="Base colors only, quantized normals, weights and sampled motion. A uses B geometry.")
+    args = vars(parser().parse_args())
+    command = args.pop("command")
+    if command=="capabilities":
+        print(json.dumps(capabilities()))
+        return 0
+    if command=="schema":
+        print(json.dumps(schema(args["name"])))
+        return 0
+    try:
+        if command=="call":
+            response = call(read_json(args["file"],LIMITS["requestBytes"]))
+        else:
+            method = args.pop("method")
+            if args.get("state")=="-":
+                args["state"] = read_json("-",LIMITS["reviewBytes"])
+                if not isinstance(args["state"],dict):
+                    raise ValueError("Expected a selection object")
+            response = call(dict(apiVersion=API_VERSION,method=method,params=args))
+    except (OSError,ValueError,RecursionError) as error:
+        response = failure("invalid_request",str(error))
+    if command=="call":
+        print(json.dumps(response,allow_nan=False))
+        return 0 if response["ok"] else 2
+    if not response["ok"]:
+        print(json.dumps(dict(error=response["error"]["message"])),file=sys.stderr)
+        return 2
+    print(json.dumps(response["result"],allow_nan=False))
+    return 1 if command=="audit" and not response["result"]["passed"] else 0
 
 
 if __name__=="__main__":
-    try:
-        print(json.dumps(main()))
-    except (OSError,ValueError,TypeError,KeyError,IndexError,struct.error,OverflowError,AttributeError,EOFError,zlib.error) as error:
-        print(json.dumps(dict(error=str(error) or "Invalid input")),file=sys.stderr)
-        sys.exit(2)
+    raise SystemExit(main())

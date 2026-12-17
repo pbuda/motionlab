@@ -109,9 +109,15 @@
   #robot .ml-stance,#robot .ml-legend,#robot .ml-speed {font-size:11px}
   #robot .viz-row {gap:6px}
 }
-@media (max-width:400px) {
+@media (max-width:470px) {
   header nav a:last-child {display:none}
   header nav a {white-space:nowrap}
+  header nav {gap:8px;font-size:12px}
+}
+@media (max-width:370px) {
+  header nav a[data-reference] {display:none}
+}
+@media (max-width:400px) {
   header nav {gap:9px;font-size:12px}
   header .brand {font-size:15px}
   #robot .ml-tools {flex-wrap:wrap}

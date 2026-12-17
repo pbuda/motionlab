@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Motion Lab API | GLB animation review in Python and JavaScript</title>
+  <meta name="description" content="Try the Motion Lab viewer API on a 3D robot. Discover local GLB commands, control playback, add spatial notes and validate JSON review snapshots.">
+  <link rel="canonical" href="https://pbuda.github.io/motionlab/api.html">
+  <meta property="og:title" content="Motion Lab API · interactive reference">
+  <meta property="og:description" content="Run viewer commands, inspect the result and explore the JSON schemas.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://pbuda.github.io/motionlab/api.html">
+  <meta property="og:image" content="https://pbuda.github.io/motionlab/guide-preview.png">
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="guide.css">
+  <link rel="stylesheet" href="api.css">
+  <script type="application/json" id="examples">{"session.get": {"apiVersion": 1, "method": "session.get", "params": {}}, "session.show": {"apiVersion": 1, "method": "session.show", "params": {"motion": "Walk", "frame": 15, "view": "feet", "paused": true}}, "motion.select": {"apiVersion": 1, "method": "motion.select", "params": {"motion": "Salute"}}, "motion.seekFrame": {"apiVersion": 1, "method": "motion.seekFrame", "params": {"frame": 15}}, "motion.play": {"apiVersion": 1, "method": "motion.play", "params": {"quarter": true}}, "motion.pause": {"apiVersion": 1, "method": "motion.pause", "params": {}}, "camera.preset": {"apiVersion": 1, "method": "camera.preset", "params": {"view": "iso"}}, "camera.orbit": {"apiVersion": 1, "method": "camera.orbit", "params": {"turn": -0.85, "tilt": 0.21, "zoom": 1.3}}, "compare.mode": {"apiVersion": 1, "method": "compare.mode", "params": {"mode": "split"}}, "selection.markJoint": {"apiVersion": 1, "method": "selection.markJoint", "params": {"joint": "arm.R"}}, "annotations.add": {"apiVersion": 1, "method": "annotations.add", "params": {"text": "Check the elbow."}}, "review.decide": {"apiVersion": 1, "method": "review.decide", "params": {"decision": "revise"}}}</script>
+  <script defer src="api.js"></script>
+  <script defer src="robot.js"></script>
+</head>
+<body>
+<header><nav aria-label="Main">
+  <a class="brand" href="./index.html"><svg viewBox="0 0 42 32" width="38" aria-hidden="true"><path fill="currentColor" d="M0 29 10 3h7L7 29zm12 0L22 3h7L19 29zm12 0L34 3h7L31 29z"/></svg>Motion Lab</a>
+  <a href="./index.html">3D guide</a><a href="#local">Local</a><a href="#viewer">Viewer</a>
+  <a href="https://github.com/pbuda/motionlab">GitHub ↗</a>
+</nav></header>
+<main>
+  <section class="workshop" aria-label="Interactive API reference">
+    <div class="console">
+      <div class="label"><i></i> Motion Lab 0.4.0 · API v1</div>
+      <h1>Try the <em>API.</em></h1>
+      <p>Run the request to pause the walk at double support. Change the frame to 16 and run it again. Which foot stays planted in the plan?</p>
+      <label for="method">Viewer method</label>
+      <select id="method"></select>
+      <label for="request">Request · JSON</label>
+      <textarea id="request" rows="11" spellcheck="false"></textarea>
+      <div class="actions"><button id="run" disabled>Run request →</button><button id="reset">Reset example</button></div>
+      <p role="status" id="status">Runs on the sample robot in this page.</p>
+      <details id="response" hidden><summary>JSON response</summary><pre></pre></details>
+      <noscript>Enable JavaScript to try commands. The reference below works offline.</noscript>
+    </div>
+    <div id="robot" class="viewer" data-motionlab-offline role="region" aria-label="API practice model"><p>Loading the robot…</p></div>
+  </section>
+  <section class="chapter" id="contract">
+    <div><div class="label">01 / Discovery</div><h2>One request format</h2></div>
+    <div class="content">
+      <p>Read the <a href="api.json">capability registry</a> first. Each method belongs to one runtime. File operations run on your machine, while viewer operations need a mounted 3D view. There is no network endpoint.</p>
+      <p>Pass an integer <code>apiVersion</code>, a <code>method</code> and a <code>params</code> object. Check <code>ok</code> before reading <code>result</code>. For failures inspect <code>error.code</code> and <code>error.message</code>. A successful marker audit can still report <code>passed: false</code>.</p>
+      <p>JSON Schema files cover the <a href="request.schema.json">request</a>, <a href="response.schema.json">response</a> and <a href="review.schema.json">review snapshot</a>. API version 1 accepts paused reviews from viewer formats 2 and 3. Replay checks identity and geometry against the original preview.</p>
+    </div>
+  </section>
+  <section id="local" class="chapter">
+    <div><div class="label">02 / Local</div><h2>Python and CLI</h2></div>
+    <div class="content">
+      <p>From the installed skill’s <code>scripts</code> folder, inspect the registry or run one trusted JSON file. Paths are relative to the working directory. Keep selection data separate from executable requests.</p>
+      <pre>python -B motionlab.py capabilities --json
+python -B motionlab.py call request.json</pre>
+      <pre>import motionlab
+reply = motionlab.call({
+    "apiVersion": 1,
+    "method": "model.inspect",
+    "params": {"glb": "current.glb"}
+})
+print(reply)</pre>
+      <details id="model.inspect"><summary><code>model.inspect</code> Read the source hash, joints and clips.</summary><p>CLI <code>motionlab.py inspect --help</code></p><ul><li><code>glb</code> · string · required Current B export</li></ul><pre>{
+  &quot;apiVersion&quot;: 1,
+  &quot;method&quot;: &quot;model.inspect&quot;,
+  &quot;params&quot;: {
+    &quot;glb&quot;: &quot;current.glb&quot;
+  }
+}</pre></details>
+<details id="preview.create"><summary><code>preview.create</code> Build a self-contained GLB animation preview.</summary><p>CLI <code>motionlab.py preview --help</code></p><ul><li><code>glb</code> · string · required Current B export</li><li><code>output</code> · string · required New HTML path. Existing files are protected.</li><li><code>reference</code> · string · optional Reference A export on the same rig</li><li><code>metadata</code> · string · optional Optional support plan for B</li><li><code>clip</code> · string[] · optional Clip names in playback order</li><li><code>fps</code> · number · optional Sampling rate in Hz · max 480 · above 0</li><li><code>root</code> · string · optional Tracking joint name</li><li><code>frame</code> · integer · optional Frame index, starting at zero · min 0</li><li><code>camera</code> · string · optional full, side, iso, feet or hand/wrist joint name · default &quot;full&quot;</li><li><code>variant</code> · string · optional A / B · default &quot;B&quot;</li><li><code>grid_mm</code> · number · optional Vertex clustering in mm. Zero keeps all vertices. · min 0 · default 0</li><li><code>standalone</code> · boolean · optional Complete offline HTML without the inline size cap · default false</li></ul><pre>{
+  &quot;apiVersion&quot;: 1,
+  &quot;method&quot;: &quot;preview.create&quot;,
+  &quot;params&quot;: {
+    &quot;glb&quot;: &quot;current.glb&quot;,
+    &quot;output&quot;: &quot;view.html&quot;,
+    &quot;reference&quot;: &quot;reference.glb&quot;,
+    &quot;metadata&quot;: &quot;plan.json&quot;,
+    &quot;frame&quot;: 15,
+    &quot;camera&quot;: &quot;feet&quot;
+  }
+}</pre></details>
+<details id="review.replay"><summary><code>review.replay</code> Validate a paused review, optionally write the restored view.</summary><p>CLI <code>motionlab.py replay --help</code></p><ul><li><code>preview</code> · string · required Original HTML preview</li><li><code>state</code> · string or object · required Review JSON path or an inline selection object</li><li><code>glb</code> · string · optional Current B export</li><li><code>reference</code> · string · optional Reference A export on the same rig</li><li><code>standalone</code> · boolean · optional Complete offline HTML without the inline size cap · default false</li><li><code>output</code> · string · optional New HTML path. Existing files are protected.</li></ul><pre>{
+  &quot;apiVersion&quot;: 1,
+  &quot;method&quot;: &quot;review.replay&quot;,
+  &quot;params&quot;: {
+    &quot;preview&quot;: &quot;view.html&quot;,
+    &quot;state&quot;: &quot;selection.json&quot;,
+    &quot;glb&quot;: &quot;current.glb&quot;,
+    &quot;reference&quot;: &quot;reference.glb&quot;
+  }
+}</pre></details>
+<details id="review.revise"><summary><code>review.revise</code> Compare a corrected export with the reviewed B.</summary><p>CLI <code>motionlab.py revise --help</code></p><ul><li><code>preview</code> · string · required Original HTML preview</li><li><code>state</code> · string or object · required Review JSON path or an inline selection object</li><li><code>glb</code> · string · required Current B export</li><li><code>reference</code> · string · optional Reference A export on the same rig</li><li><code>standalone</code> · boolean · optional Complete offline HTML without the inline size cap · default false</li><li><code>output</code> · string · required New HTML path. Existing files are protected.</li><li><code>candidate</code> · string · required Candidate GLB with the same preview mesh and rig</li><li><code>metadata</code> · string · optional Optional support plan for B</li><li><code>play</code> · boolean · optional Play from the saved frame · default false</li></ul><pre>{
+  &quot;apiVersion&quot;: 1,
+  &quot;method&quot;: &quot;review.revise&quot;,
+  &quot;params&quot;: {
+    &quot;preview&quot;: &quot;view.html&quot;,
+    &quot;state&quot;: &quot;selection.json&quot;,
+    &quot;glb&quot;: &quot;current.glb&quot;,
+    &quot;candidate&quot;: &quot;correction.glb&quot;,
+    &quot;output&quot;: &quot;revision.html&quot;
+  }
+}</pre></details>
+<details id="markers.audit"><summary><code>markers.audit</code> Measure world-space marker errors in millimetres.</summary><p>CLI <code>motionlab.py audit --help</code></p><ul><li><code>clip</code> · string · required World marker JSON</li><li><code>reference</code> · string · optional Baseline marker JSON</li><li><code>same_checks</code> · boolean · optional Require matching reference coverage · default false</li><li><code>lock</code> · string[] · optional Marker names to compare</li><li><code>bone_mm</code> · number · optional Limit in millimetres · min 0 · default 1</li><li><code>plant_mm</code> · number · optional Limit in millimetres · min 0 · default 5</li><li><code>seam_mm</code> · number · optional Limit in millimetres · min 0 · default 1</li><li><code>lock_mm</code> · number · optional Limit in millimetres · min 0 · default 0.1</li></ul><pre>{
+  &quot;apiVersion&quot;: 1,
+  &quot;method&quot;: &quot;markers.audit&quot;,
+  &quot;params&quot;: {
+    &quot;clip&quot;: &quot;markers.json&quot;,
+    &quot;plant_mm&quot;: 5
+  }
+}</pre></details>
+    </div>
+  </section>
+  <section id="viewer" class="chapter">
+    <div><div class="label">03 / Viewer</div><h2>Browser methods</h2></div>
+    <div class="content">
+      <p>Listen for <code>motionlab:ready</code> before mounting the preview. The event target owns the controller. On this page, try the example below in the browser console after the robot appears.</p>
+      <pre>const lab = document.querySelector(
+  '#robot > [id^="motion-"]'
+).motionlab
+lab.capabilities()
+lab.call({
+  apiVersion: 1,
+  method: 'motion.seekFrame',
+  params: {frame: 15}
+})</pre>
+      <p>Commands return a detached snapshot. Listen for <code>motionlab:change</code> for user selections and commands, or <code>motionlab:error</code> if initialization fails. Playback does not emit a message every frame. For annotations, run <code>selection.markJoint</code> before <code>annotations.add</code>.</p>
+      <details id="session.get"><summary><code>session.get</code> Read a detached snapshot without pausing.</summary><p>No parameters.</p><pre>{
+  &quot;apiVersion&quot;: 1,
+  &quot;method&quot;: &quot;session.get&quot;,
+  &quot;params&quot;: {}
+}</pre></details>
+<details id="session.show"><summary><code>session.show</code> Open a pose, resetting unspecified camera and playback settings.</summary><ul><li><code>motion</code> · string · required </li><li><code>frame</code> · integer · optional Frame index, starting at zero · min 0</li><li><code>view</code> · string · optional Preset or joint-N camera ID</li><li><code>variant</code> · string · optional A / B</li><li><code>mode</code> · string · optional single / split / overlay / changes</li><li><code>paused</code> · boolean · optional </li><li><code>quarter</code> · boolean · optional </li><li><code>turn</code> · number · optional </li><li><code>tilt</code> · number · optional min 0.04 · max 1.48</li><li><code>zoom</code> · number · optional min 0.52 · max 4</li></ul><pre>{
+  &quot;apiVersion&quot;: 1,
+  &quot;method&quot;: &quot;session.show&quot;,
+  &quot;params&quot;: {
+    &quot;motion&quot;: &quot;Walk&quot;,
+    &quot;frame&quot;: 15,
+    &quot;view&quot;: &quot;feet&quot;,
+    &quot;paused&quot;: true
+  }
+}</pre></details>
+<details id="motion.select"><summary><code>motion.select</code> Start a clip at frame zero.</summary><ul><li><code>motion</code> · string · required </li></ul><pre>{
+  &quot;apiVersion&quot;: 1,
+  &quot;method&quot;: &quot;motion.select&quot;,
+  &quot;params&quot;: {
+    &quot;motion&quot;: &quot;Salute&quot;
+  }
+}</pre></details>
+<details id="motion.seekFrame"><summary><code>motion.seekFrame</code> Seek to a sample and pause.</summary><ul><li><code>frame</code> · integer · required Frame index, starting at zero · min 0</li></ul><pre>{
+  &quot;apiVersion&quot;: 1,
+  &quot;method&quot;: &quot;motion.seekFrame&quot;,
+  &quot;params&quot;: {
+    &quot;frame&quot;: 15
+  }
+}</pre></details>
+<details id="motion.play"><summary><code>motion.play</code> Play at normal or quarter speed.</summary><ul><li><code>quarter</code> · boolean · optional </li></ul><pre>{
+  &quot;apiVersion&quot;: 1,
+  &quot;method&quot;: &quot;motion.play&quot;,
+  &quot;params&quot;: {
+    &quot;quarter&quot;: true
+  }
+}</pre></details>
+<details id="motion.pause"><summary><code>motion.pause</code> Pause on the current sample.</summary><p>No parameters.</p><pre>{
+  &quot;apiVersion&quot;: 1,
+  &quot;method&quot;: &quot;motion.pause&quot;,
+  &quot;params&quot;: {}
+}</pre></details>
+<details id="camera.preset"><summary><code>camera.preset</code> Select a camera and reset orbit and zoom.</summary><ul><li><code>view</code> · string · required Preset or joint-N camera ID</li></ul><pre>{
+  &quot;apiVersion&quot;: 1,
+  &quot;method&quot;: &quot;camera.preset&quot;,
+  &quot;params&quot;: {
+    &quot;view&quot;: &quot;iso&quot;
+  }
+}</pre></details>
+<details id="camera.orbit"><summary><code>camera.orbit</code> Set absolute orbit angles in radians and zoom.</summary><ul><li><code>turn</code> · number · required </li><li><code>tilt</code> · number · required min 0.04 · max 1.48</li><li><code>zoom</code> · number · required min 0.52 · max 4</li></ul><pre>{
+  &quot;apiVersion&quot;: 1,
+  &quot;method&quot;: &quot;camera.orbit&quot;,
+  &quot;params&quot;: {
+    &quot;turn&quot;: -0.85,
+    &quot;tilt&quot;: 0.21,
+    &quot;zoom&quot;: 1.3
+  }
+}</pre></details>
+<details id="compare.mode"><summary><code>compare.mode</code> Set the comparison mode and optional variant.</summary><ul><li><code>mode</code> · string · required single / split / overlay / changes</li><li><code>variant</code> · string · optional A / B</li></ul><pre>{
+  &quot;apiVersion&quot;: 1,
+  &quot;method&quot;: &quot;compare.mode&quot;,
+  &quot;params&quot;: {
+    &quot;mode&quot;: &quot;split&quot;
+  }
+}</pre></details>
+<details id="selection.markJoint"><summary><code>selection.markJoint</code> Mark a representative triangle influenced by a joint and pause.</summary><ul><li><code>joint</code> · string · required </li></ul><pre>{
+  &quot;apiVersion&quot;: 1,
+  &quot;method&quot;: &quot;selection.markJoint&quot;,
+  &quot;params&quot;: {
+    &quot;joint&quot;: &quot;arm.R&quot;
+  }
+}</pre></details>
+<details id="annotations.add"><summary><code>annotations.add</code> Save a note on the marked surface point.</summary><ul><li><code>text</code> · string · required max length 240</li></ul><pre>{
+  &quot;apiVersion&quot;: 1,
+  &quot;method&quot;: &quot;annotations.add&quot;,
+  &quot;params&quot;: {
+    &quot;text&quot;: &quot;Check the elbow.&quot;
+  }
+}</pre></details>
+<details id="review.decide"><summary><code>review.decide</code> Record a decision on B or clear it.</summary><ul><li><code>decision</code> · string · required accept / revise / clear</li></ul><pre>{
+  &quot;apiVersion&quot;: 1,
+  &quot;method&quot;: &quot;review.decide&quot;,
+  &quot;params&quot;: {
+    &quot;decision&quot;: &quot;revise&quot;
+  }
+}</pre></details>
+    </div>
+  </section>
+</main>
+<footer><a href="index.html">Interactive guide</a><a href="api.json">Registry</a><a href="sitemap.xml">Sitemap</a></footer>
+</body>
+</html>

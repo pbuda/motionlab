@@ -12,50 +12,47 @@ function showGuideFallback() {
   result.classList.add('success');
 }
 
-// Each lesson describes a starting pose, an optional shortcut and a test of
-// the same review state that the CLI can replay. Only progress lives here.
-function startMotionGuide(host, viewer) {
+const robot=document.getElementById('robot');
+robot.addEventListener('motionlab:error',showGuideFallback);
+robot.addEventListener('motionlab:ready',e=>startMotionGuide(e.target,e.detail),{once:true});
+
+function startMotionGuide(host, api) {
   const ui = id => document.getElementById(id);
   const links = [...document.querySelectorAll('.lessons a')];
-  const walk = {motion:'Walk', view:'full', frame:0, variant:'B', paused:false};
-  const salute = {motion:'Salute', view:'full', turn:-.85, tilt:.21, frame:15, variant:'B', paused:true};
-  const lessons = [
-    {
-      view:walk,
-      prepare:() => viewer.show({...walk, view:'feet', frame:14, paused:true}),
-      hint:s => {
-        if(s.motion!=='Walk'||s.variant!=='B') return 'Use Walk and B to see the support plan.';
-        if(!s.paused) return 'Drag the timeline to pause. Use the arrows to step one frame.';
-        return s.frame<15 ? 'Left foot only. Step forward with ▶.' : 'Right foot only. Step back with ◀.';
-      },
-      check:s => s.motion==='Walk' && s.paused && s.plannedSupport?.length===2,
-      success:'Frame 15 · Both feet have planned support for one frame. A moving foot could still slip during this interval.',
-    },
-    {
-      view:{...salute, mode:'split'},
-      hint:s => s.motion!=='Salute'||s.frame!==15||!s.paused ? 'Reset the comparison to return to Salute at frame 15.' : 'Use the comparison menu above the robot. A is the original pose, B is the correction.',
-      check:s => s.motion==='Salute' && s.paused && s.frame===15 && s.mode==='changes',
-      success:'The right arm moved. Orange shows displacement of at least 2 mm. The hand follows the upper arm even though its own rotation did not change.',
-    },
-    {
-      view:{...salute, frame:12},
-      prepare:() => {
-        if(!viewer.show({...salute,frame:12})) return false;
-        viewer.markArm();
-        return true;
-      },
-      hint:s => s.pin ? 'Marked ' + s.pin.joint + '. Choose Add note, then Save note.' : 'Use the arm shortcut for a keyboard selection. Notes stay on this page until reload.',
-      check:(s,initial) => s.notes.some(n => !initial.has(JSON.stringify(n))),
-      success:'Note saved. Move the timeline, then use Go to on your note to return to its original frame and camera.',
-    },
-    {
-      view:{...salute, mode:'overlay'},
-      prepare:() => viewer.show({...salute,mode:'overlay', frame:0, paused:false,quarter:true}),
-      hint:() => 'Choose either verdict. This practice review stays in your browser.',
-      check:s => s.motion==='Salute' && !!s.decision,
-      success:'Decision recorded. Frame data shows the pose, your notes and the verdict. In Codex you can discuss them in your next message.',
-    },
-  ];
+  const lessons=guidePages.map(page=>page.exercise);
+  let preparing=false;
+  // Commands used to set up a lesson must never count as user answers.
+  function run(method,params={}){
+    preparing=true;
+    try {
+      const response=api.call({apiVersion:1,method,params});
+      if(!response.ok){feedback(response.error.message);return null;}
+      return response.result;
+    }finally{preparing=false;}
+  }
+  function matches(goal, state){
+    return Object.entries(goal).every(([key,value])=>{
+      if(key==='newNote')return state.notes.some(n=>!initial.has(JSON.stringify(n)));
+      if(key==='hasDecision')return !!state.decision;
+      return JSON.stringify(state[key])===JSON.stringify(value);
+    });
+  }
+  function hint(lesson,s){
+    if(lesson.goal.plannedSupport&&s.motion==='Walk'&&s.variant==='B'){
+      if(!s.paused)return 'Drag the timeline to pause. Use the arrows to step one frame.';
+      return s.frame<15?'Left foot only. Step forward with ▶.':'Right foot only. Step back with ◀.';
+    }
+    if(lesson.goal.mode&&(s.motion!==lesson.view.motion||s.frame!==lesson.view.frame||!s.paused))
+      return 'Reset the comparison to return to Salute at frame 15.';
+    if(lesson.goal.newNote&&s.pin)return 'Marked '+s.pin.joint+'. Choose Add note, then Save note.';
+    return lesson.hint;
+  }
+  function controls(lesson,s){
+    if(lesson.goal.plannedSupport&&s?.paused&&s.motion==='Walk'&&s.variant==='B')
+      return s.frame<15?'#ml-next':'#ml-prev';
+    if(lesson.goal.newNote&&s?.pin)return '#ml-add';
+    return lesson.controls.map(id=>'#'+id).join(',');
+  }
   const passed = new Set();
   const mobile = ui('mobile-result');
   host.querySelector('h2').textContent='Robot · 30 fps';
@@ -103,11 +100,10 @@ function startMotionGuide(host, viewer) {
   }
   function evaluate(s) {
     const lesson=lessons[active];
-    if(complete) return;
-    if(!lesson.check(s,initial)) {
-      feedback(lesson.hint(s));
-      coach([s.paused && s.motion==='Walk' && s.variant==='B' ? (s.frame<15?'#ml-next':'#ml-prev') : '#ml-frame',
-             '#ml-mode', s.pin ? '#ml-add' : null, '#ml-accept, #ml-revise'][active]);
+    if(preparing||complete) return;
+    if(!matches(lesson.goal,s)) {
+      feedback(hint(lesson,s));
+      coach(controls(lesson,s));
       return;
     }
     coach(null);
@@ -136,15 +132,13 @@ function startMotionGuide(host, viewer) {
     const lesson=lessons[index];
     const pose={...lesson.view};
     if(index===0&&matchMedia('(prefers-reduced-motion: reduce)').matches)pose.paused=true;
-    if(!viewer.show(pose)) {
-      feedback('Save or cancel the open note before changing lessons.');
-      return false;
-    }
+    const state=run('session.show',pose);
+    if(!state)return false;
     active=index;
-    initial=new Set(viewer.state().notes.map(n=>JSON.stringify(n)));
+    initial=new Set(state.notes.map(n=>JSON.stringify(n)));
     complete=false;
     mobile.hidden=true;
-    coach([null,'#ml-mode',null,'#ml-accept, #ml-revise'][index]);
+    coach(controls(lesson));
     passed.delete(index);
     links.forEach((link,i)=>{
       if(i===index)link.setAttribute('aria-current','step');
@@ -156,7 +150,7 @@ function startMotionGuide(host, viewer) {
     displayPage(index);
     prepare.disabled=prepare.hidden=false;
     retry.hidden=next.hidden=true;
-    feedback(index===0?'Drag to orbit. Scroll to zoom.':lesson.hint(viewer.state()));
+    feedback(index===0?'Drag to orbit. Scroll to zoom.':hint(lesson,state));
     if(scroll) window.scrollTo(0,0);
     return true;
   }
@@ -166,9 +160,13 @@ function startMotionGuide(host, viewer) {
   }
   prepare.onclick=()=>{
     const lesson=lessons[active];
-    if(!lesson.prepare) return load(active,false);
-    if(lesson.prepare())evaluate(viewer.state());
-    else feedback('Save or cancel the open note first.');
+    if(!lesson.prepare.length)return load(active,false);
+    let state;
+    for(const {method,params} of lesson.prepare){
+      state=run(method,params);
+      if(!state)return;
+    }
+    evaluate(state);
   };
   retry.onclick=()=>load(active);
   next.onclick=()=>{
@@ -195,7 +193,7 @@ function startMotionGuide(host, viewer) {
     const i=pageIndex();
     if(i!==active)load(i);
   });
-  host.addEventListener('review',event=>evaluate(event.detail));
+  host.addEventListener('motionlab:change',event=>evaluate(event.detail));
   ui('ml-add').addEventListener('click',()=>coach('#ml-save'));
   ui('ml-cancel').addEventListener('click',()=>coach(null));
   load(pageIndex(),false);
