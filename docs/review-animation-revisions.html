@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Review a 3D Animation Revision and Give Feedback | Motion Lab</title>
+  <meta name="description" content="Evaluate an animation correction in slow motion. Compare the original and revised salute, inspect nearby frames and record a decision for version B.">
+  <link rel="canonical" href="https://pbuda.github.io/motionlab/review-animation-revisions.html">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Motion Lab">
+  <meta property="og:url" content="https://pbuda.github.io/motionlab/review-animation-revisions.html">
+  <meta property="og:title" content="Review a 3D Animation Revision and Give Feedback | Motion Lab">
+  <meta property="og:description" content="Evaluate an animation correction in slow motion. Compare the original and revised salute, inspect nearby frames and record a decision for version B.">
+  <meta property="og:image" content="https://pbuda.github.io/motionlab/guide-preview.png">
+  <meta property="og:image:alt" content="Motion Lab interactive guide with a walking 3D robot and foot support indicators">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json" id="schema">{"@context": "https://schema.org", "@type": "LearningResource", "name": "How to review an animation correction", "url": "https://pbuda.github.io/motionlab/review-animation-revisions.html", "description": "Evaluate an animation correction in slow motion. Compare the original and revised salute, inspect nearby frames and record a decision for version B.", "inLanguage": "en", "learningResourceType": "Interactive tutorial", "isAccessibleForFree": true, "image": "https://pbuda.github.io/motionlab/guide-preview.png", "isPartOf": {"@type": "WebSite", "name": "Motion Lab", "url": "https://pbuda.github.io/motionlab/"}}</script>
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="sitemap" type="application/xml" href="sitemap.xml">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="guide.css">
+  <noscript><style>#robot,.actions,#result {display:none}</style></noscript>
+  <script defer src="demo.js"></script>
+  <script defer src="lessons.js"></script>
+  <script defer src="guide.js"></script>
+  <script defer src="robot.js"></script>
+</head>
+<body>
+<header>
+  <nav aria-label="Main">
+    <a class="brand" href="./index.html"><svg viewBox="0 0 42 32" width="38" aria-hidden="true"><path fill="currentColor" d="M0 29 10 3h7L7 29zm12 0L22 3h7L19 29zm12 0L34 3h7L31 29z"/></svg>Motion Lab</a>
+    <a href="./" data-page="0">3D guide</a>
+    <a href="#demo">Foot slide</a>
+    <a href="./#codex" data-reference>Codex</a>
+    <a href="https://github.com/pbuda/motionlab">GitHub ↗</a>
+  </nav>
+</header>
+<main>
+  <section class="workshop" aria-label="Interactive guide">
+    <div class="lesson">
+      <div class="label"><i></i> Interactive 3D guide <span id="step-count">04 / 04</span></div>
+      <h1 id="lesson-title">Review the <em>correction.</em></h1>
+      <p id="task">Blue shows the original salute over the corrected pose. Play the clip or rotate the view, then choose Accept B or Revise B below the timeline.</p>
+      <div class="actions">
+        <button id="prepare" disabled>Replay in slow motion</button>
+        <button id="next-lesson" hidden>Next lesson →</button>
+        <button id="retry" hidden>Try again</button>
+      </div>
+      <p id="result" role="status">Drag to orbit. Scroll to zoom.</p>
+      <nav class="lessons" aria-label="Exercises">
+        <a href="./" data-page="0"><span>01</span>Foot support</a>
+        <a href="compare-glb-animations.html" data-page="1"><span>02</span>Compare motion</a>
+        <a href="annotate-3d-poses.html" data-page="2"><span>03</span>3D annotations</a>
+        <a href="review-animation-revisions.html" data-page="3" aria-current="step"><span>04</span>Review a correction</a>
+      </nav>
+    </div>
+    <div id="robot" class="viewer" role="region" aria-label="3D practice model">
+      <p>Loading the 3D practice model…</p>
+    </div>
+    <div id="mobile-result" hidden><span></span><button>Next lesson →</button></div>
+    <noscript>Enable JavaScript for the exercises or <a href="#explanation">read the steps below</a>.</noscript>
+  </section>
+  <article class="chapter" id="explanation" aria-labelledby="topic">
+    <div><div class="label">Field notes</div><h2 id="topic">How to review an animation correction</h2></div>
+    <div class="content" id="steps">
+      <h3>Watch the transition</h3><p>Start in Overlay at the highest point of the salute. Replay in slow motion runs at one quarter speed. Follow the wrist as the hand rises and falls. Compare the rhythm of the original blue pose with the corrected solid pose.</p>
+      <h3>Check the surrounding frames</h3><p>Pause around frame 15. Step back to 14 and forward to 16. Look for a sudden bend or a jump in the hand path. Try the side camera and then the isometric view. A correction that reads clearly in a close-up can disappear at game scale.</p>
+      <h3>Record a decision</h3><p>Choose Accept B if the revised motion works. If it needs another pass, mark the problem, save a note and choose Revise B. Either verdict completes the exercise. Click the same button again to clear the verdict. The guide leaves source files untouched.</p>
+      <h3>Carry the review into a conversation</h3><p>Frame data lets you inspect the current view, notes and decision. The public guide sends no feedback to a server. In a local Codex review, discuss the frame with the agent and request a correction on a separate export. A new candidate starts without the previous decision.</p>
+    </div>
+  </article>
+  <section class="hero" aria-labelledby="headline">
+    <div class="intro">
+      <div class="label"><i></i> 2D measurement</div>
+      <h2 id="headline">Catch the<br><em>foot slide.</em></h2>
+      <p>Motion Lab explores how artists and agents can review a character from a film close-up to a game view. Try it with two versions of the same stride.</p>
+      <a class="cta" href="./#guide" data-reference>Follow the guide <span>↓</span></a>
+    </div>
+    <div class="viewer" id="demo" role="group" aria-label="Interactive foot slide example">
+      <div class="bar">
+        <span class="mono">Stride 01</span>
+        <div class="switch" role="group" aria-label="Variant">
+          <button id="fixed" aria-pressed="false">A · Fixed</button>
+          <button id="sliding" aria-pressed="true">B · Sliding</button>
+        </div>
+      </div>
+      <div class="scene">
+        <svg id="stage" viewBox="0 0 600 365" role="img" aria-labelledby="poseTitle">
+          <title id="poseTitle">Side view of a runner with the support ankle marked</title>
+          <defs>
+            <pattern id="grid" width="35" height="35" patternUnits="userSpaceOnUse"><path d="M35 0H0V35" stroke="#283339" fill="none"/></pattern>
+          </defs>
+          <path fill="url(#grid)" d="M0 0H600V315H0Z"/>
+          <path d="M0 315H600M0 336H600M0 363H600" stroke="#37454c"/>
+          <g id="floor"></g>
+          <g id="poses"></g>
+          <g id="marker"></g>
+        </svg>
+        <div class="view-label mono">Side view</div>
+        <noscript>Enable JavaScript for the interactive stride.</noscript>
+      </div>
+      <div class="controls">
+        <div class="timeline">
+          <button id="play" aria-label="Play example"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill="currentColor" d="M4 2L16 9 4 16Z"/></svg></button>
+          <input type="range" min="0" max="24" value="18" id="frame" aria-label="Frame">
+          <output for="frame" id="counter" class="mono">18 / 24</output>
+        </div>
+        <div class="readout"><span>Ankle drift <strong id="drift">80 mm</strong></span>
+          <button id="copy">Copy frame link ↗</button>
+        </div>
+        <div id="feedback" role="status"></div>
+        <input hidden readonly aria-label="Frame link" id="url">
+      </div>
+    </div>
+  </section>
+  <div id="reference"></div>
+</main>
+<footer><a href="./#roadmap" data-reference>Roadmap</a><a href="sitemap.xml">Sitemap</a><a href="https://github.com/pbuda/motionlab">View on GitHub ↗</a></footer>
+</body>
+</html>

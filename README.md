@@ -4,7 +4,20 @@
 
 Motion Lab is a project for artists and software agents building and reviewing 3D characters. The goal is to compare an editable, film-quality character with its game variants in the same pose, lighting and camera. Can a teammate reopen the exact moment when a sleeve catches a thumb or a foot starts to slide?
 
-**Local preview · 0.3** — [Mark a pose in chat](#point-to-a-pose-in-chat), [add spatial notes and compare a correction](#review-a-correction). The skill and CLI work offline. The public website demonstrates a synthetic 2D stride. A live MCP server and direct scene editing are future work.
+**Motion Lab 0.3** — [Mark a pose in chat](#point-to-a-pose-in-chat), [add spatial notes and compare a correction](#review-a-correction). The skill and CLI work offline. A live MCP server and direct scene editing are future work.
+
+## Practice in the interactive guide
+
+The [3D guide](https://pbuda.github.io/motionlab/) uses the same viewer and synthetic robot as the local skill. Each exercise checks your actions and explains the result. Open any lesson directly or choose **Next lesson** to continue with your notes.
+
+| Lesson | Try it |
+| --- | --- |
+| [Foot support](https://pbuda.github.io/motionlab/) | Start at frame 14, then advance once to see both planned contacts. |
+| [Compare GLB animations](https://pbuda.github.io/motionlab/compare-glb-animations.html) | Switch from Split view to Changes only at frame 15. The right arm turns orange. |
+| [3D annotations](https://pbuda.github.io/motionlab/annotate-3d-poses.html) | Click the mesh or choose Mark right arm. Save a note, change frames and use Go to. |
+| [Review a correction](https://pbuda.github.io/motionlab/review-animation-revisions.html) | Inspect the overlay, choose a verdict and check Frame data. |
+
+The exercises run in the browser without installation. Reloading clears notes, progress and the decision. The guide does not upload feedback. Each lesson also has readable instructions without JavaScript. If WebGL 2 is unavailable, try the [2D example](https://pbuda.github.io/motionlab/#demo).
 
 ## Try the 3D viewer locally
 
@@ -102,6 +115,18 @@ Read the [review guide](https://pbuda.github.io/motionlab/#guide) for the measur
 Document each feature in the same commit as its implementation. Include a working example, expected result and limitations. Follow the [project instructions](AGENTS.md#document-every-feature-when-you-implement-it) for the guide, agent workflow and verification.
 
 GitHub Pages publishes `docs/` from the `main` branch. Keep links within the site relative so it works from a checkout and under the project URL.
+
+Edit `guide/page.html` for the shared layout, `guide/lessons.json` for lesson copy and search metadata, and `docs/guide.js` for the viewer presets and completion checks. Keep the lesson order in sync. After changing these sources, the robot or viewer, rebuild and verify the site.
+
+```sh
+python -B build_guide.py
+python -B build_guide.py --check
+node tests/guide.cjs
+```
+
+Commit the generated files with the sources. The build always creates a fresh synthetic example in a temporary directory. It emits the viewer bundle, four HTML pages, lesson data and the [sitemap](https://pbuda.github.io/motionlab/sitemap.xml). Each page includes its own canonical URL, description, social preview and LearningResource metadata. The shared preview image shows the synthetic demo. Keep private captures out of Pages. If the site moves, update `BASE` in the builder and the expected site URL in the test.
+
+The browser test uses Chrome and Playwright. It checks all four exercises, history navigation, six widths, the 2D fallback and page metadata before JavaScript runs. After deployment, run `node tests/guide.cjs --live` to check the published site.
 
 To preview changes locally, open [docs/index.html](docs/index.html) in a browser or run the following command at the repository root and visit [localhost](http://127.0.0.1:8000/).
 

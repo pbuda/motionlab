@@ -1,0 +1,122 @@
+[
+  {
+    "file": "index.html",
+    "title": "3D Animation Review & Foot Contact Guide | Motion Lab",
+    "description": "Practice 3D animation review on a GLB robot. Pause the walk, find double support and compare planned foot contacts with a measured example of foot sliding.",
+    "heading": [
+      "Find double",
+      "support."
+    ],
+    "task": "Pause the walk where both feet are on the ground. Look for L and R lighting up together in the support plan.",
+    "action": "Start at frame 14",
+    "name": "Foot support",
+    "topic": "How to check foot contact in a walk cycle",
+    "sections": [
+      [
+        "Read the plan",
+        "In this 30 fps GLB animation, each letter under the robot represents a foot. L means the left foot should bear weight, R the right. A check mark shows a planned contact. When both indicators light up, the walk is in double support."
+      ],
+      [
+        "Step across the handoff",
+        "Select Walk and B. Use Start at frame 14 to switch to the foot camera, then advance one frame at a time. At 14 only the left foot is marked. Both are marked at 15, exactly half a second into the clip. At 16 only the right foot is marked. Both planned intervals include their endpoints."
+      ],
+      [
+        "Look for slipping",
+        "A plan describes when support should happen. To check for slipping, follow the heel and toe relative to the floor while the character moves. The ankle can travel as a foot rolls onto the toe. In the 2D example below the sole stays flat, so the ankle drift is easier to interpret."
+      ]
+    ]
+  },
+  {
+    "file": "compare-glb-animations.html",
+    "title": "Compare GLB Animations in Split View and Overlay | Motion Lab",
+    "description": "Compare two 3D poses at the same frame. Use a split view, a translucent overlay and a displacement filter to see how moving the upper arm affects the hand.",
+    "heading": [
+      "Spot the",
+      "change."
+    ],
+    "task": "Compare the two salutes at frame 15. Switch from Split view to Changes only to isolate the part that moved.",
+    "action": "Reset comparison",
+    "name": "Compare motion",
+    "topic": "How to compare two GLB animations",
+    "sections": [
+      [
+        "Match the pose and camera",
+        "Start with the two versions of Salute at frame 15. A on the left shows the original. B on the right brings the elbow forward. Drag across the model to rotate both views together. A side view makes the elbow easier to compare."
+      ],
+      [
+        "Inspect the silhouette",
+        "Switch to Overlay. The blue surface is A. Look for the gap between blue and solid at the elbow, then at the hand. Swap back to Single and toggle A and B. The time and view stay fixed so you can judge the change without reframing."
+      ],
+      [
+        "Trace a change up the arm",
+        "Changes only draws the sampled surface of B where interpolated displacement reaches 2 mm. The upper arm is the only joint with new animation keys in this example. Its rotation moves the elbow and hand down the chain. Orange tells you where the surface moved. Check the original tracks to identify the edited joint."
+      ],
+      [
+        "Run a negative check",
+        "With Changes only selected, switch to Walk. The two exports share the same walk, so the robot disappears. Switch back to Single to see the unchanged mesh. The 2 mm cutoff belongs to this display and says nothing about an acceptable animation error."
+      ]
+    ]
+  },
+  {
+    "file": "annotate-3d-poses.html",
+    "title": "Annotate 3D Character Poses on a Moving Mesh | Motion Lab",
+    "description": "Pin a note to an animated GLB character. Follow the point as the mesh moves, then restore the original pose, frame and camera for a precise animation review.",
+    "heading": [
+      "Pin a",
+      "3D note."
+    ],
+    "task": "Click a point on the robot. Choose Add note, type a suggestion and save it. The number will follow that spot as the robot moves.",
+    "action": "Mark right arm",
+    "name": "3D annotations",
+    "topic": "How to annotate a moving 3D character",
+    "sections": [
+      [
+        "Choose the point",
+        "Pause Salute or click directly on the mesh. The viewer finds the closest visible triangle under the pointer. The joint label shows which bone has the strongest influence there. Use Mark right arm for a keyboard shortcut to a sample point on the upper arm."
+      ],
+      [
+        "Make the note actionable",
+        "Choose Add note and describe both the change and what should stay fixed. For example, “Bring the right elbow forward and keep the shoulder level.” Save the note. Drag the timeline to see the numbered point move with the mesh."
+      ],
+      [
+        "Return to the original view",
+        "Rotate the camera, then choose Go to beside the note. The saved frame, variant and camera return. Clear removes the current selection. Delete removes a saved note. You can keep eight notes of up to 240 characters each in this guide."
+      ],
+      [
+        "Know when to mark again",
+        "A point is stored relative to three vertices on the displayed mesh. A new topology can put the same triangle number somewhere else. For a different mesh, create a fresh review and mark the point again. Notes here stay in this page until reload."
+      ]
+    ]
+  },
+  {
+    "file": "review-animation-revisions.html",
+    "title": "Review a 3D Animation Revision and Give Feedback | Motion Lab",
+    "description": "Evaluate an animation correction in slow motion. Compare the original and revised salute, inspect nearby frames and record a decision for version B.",
+    "heading": [
+      "Review the",
+      "correction."
+    ],
+    "task": "Blue shows the original salute over the corrected pose. Play the clip or rotate the view, then choose Accept B or Revise B below the timeline.",
+    "action": "Replay in slow motion",
+    "name": "Review a correction",
+    "topic": "How to review an animation correction",
+    "sections": [
+      [
+        "Watch the transition",
+        "Start in Overlay at the highest point of the salute. Replay in slow motion runs at one quarter speed. Follow the wrist as the hand rises and falls. Compare the rhythm of the original blue pose with the corrected solid pose."
+      ],
+      [
+        "Check the surrounding frames",
+        "Pause around frame 15. Step back to 14 and forward to 16. Look for a sudden bend or a jump in the hand path. Try the side camera and then the isometric view. A correction that reads clearly in a close-up can disappear at game scale."
+      ],
+      [
+        "Record a decision",
+        "Choose Accept B if the revised motion works. If it needs another pass, mark the problem, save a note and choose Revise B. Either verdict completes the exercise. Click the same button again to clear the verdict. The guide leaves source files untouched."
+      ],
+      [
+        "Carry the review into a conversation",
+        "Frame data lets you inspect the current view, notes and decision. The public guide sends no feedback to a server. In a local Codex review, discuss the frame with the agent and request a correction on a separate export. A new candidate starts without the previous decision."
+      ]
+    ]
+  }
+]

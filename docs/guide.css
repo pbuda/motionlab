@@ -1,0 +1,124 @@
+/* Hands-on lessons and the same controls used by the local Motion Lab viewer. */
+.workshop {
+  display:grid; grid-template-columns: minmax(0, .86fr) minmax(0, 1.56fr);
+  gap:clamp(34px,6vw,92px); align-items:start;
+  padding:clamp(24px,4vh,58px) 0 52px;
+}
+.lesson {padding-top:14px;position:sticky;top:10px}
+.lesson [hidden] {display:none!important}
+#step-count {color:var(--muted);letter-spacing:.04em}
+#lesson-title {font-size:clamp(48px,4.7vw,72px);line-height:1.04;margin:22px 0 18px;letter-spacing:-.06em}
+#lesson-title em {display:block}
+#headline {font-size:clamp(48px,5vw,80px);margin:18px 0}
+#task {font-size:clamp(16px,1.3vw,19px);color:#c6d1d6;line-height:1.53}
+.actions {display:flex;flex-wrap:wrap;gap:6px;margin:22px 0 12px}
+.actions button {font-size:15px;min-height:44px;padding:10px 18px}
+#prepare,#next-lesson {color:#10190e;background:var(--lime)}
+#prepare:disabled {opacity:.55;cursor:wait}
+#prepare:enabled:hover,#next-lesson:hover {background:#ddffa6}
+#result {font-size:14px;min-height:46px;line-height:1.5}
+#result.success {color:var(--lime)}
+.lessons {display:grid;gap:0;margin:24px 0 0;width:100%;height:auto;border-top:1px solid var(--line)}
+.lessons a {
+  display:flex;gap:16px;align-items:center;min-height:47px;
+  color:var(--muted);border-bottom:1px solid var(--line);font-size:15px;
+}
+.lessons a span {font:13px/1.1 Consolas,monospace;width:22px;text-align:center}
+.lessons a:hover,.lessons a[aria-current] {color:var(--ink)}
+.lessons a[aria-current]::after {content:"→";color:var(--lime);font-size:20px;margin-left:auto}
+.lessons .done span,.lessons a[aria-current] span {color:var(--lime)}
+#robot {
+  --primary:var(--lime);--primary-foreground:#15200f;--border:#39464c;
+  --background:#101820;--foreground:var(--ink);--card:#152129;--card-foreground:var(--ink);
+  padding:14px 18px 16px;min-width:0;font-size:14px;line-height:1.4;
+  color:var(--ink);box-shadow:0 20px 70px #0003;
+}
+#robot>div {gap:11px}
+#robot .ml-tools h2 {margin-top:0;font:600 12px/1.3 Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;color:#b9c9d1}
+#robot>div .ml-stage {height:clamp(310px,46vh,495px);background-color:#22333d}
+#robot .ml-stage:not(.split) {background:radial-gradient(ellipse at 50% 45%,#425865 0%,#283943 54%,#17242b 100%)}
+#robot .ml-stage canvas {touch-action:pan-y}
+#robot .ml-stage canvas:active {cursor:grabbing}
+#robot .viz-row,#robot .viz-controls {display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#robot .viz-controls label {flex:1;display:flex;align-items:center;gap:10px;min-width:0;white-space:nowrap}
+#robot .viz-controls select {width:100%;min-width:0;flex:1;display:block}
+#robot button,#robot select,#robot input[type=text],#robot textarea {
+  border-radius:7px;min-height:34px;background:#1b2931;color:var(--ink);
+  border:1px solid #405058;font-family:inherit;font-size:14px;line-height:1.3;font-weight:500;padding:6px 10px;
+}
+#robot button,#robot select {cursor:pointer}
+#robot button:enabled:hover,#robot select:hover {border-color:var(--lime);color:var(--lime)}
+#robot button[aria-pressed=true],#robot button.btn-primary {color:#10190e;background:var(--lime);border-color:var(--lime)}
+#robot button[aria-pressed=true]:hover,#robot button.btn-primary:hover {background:#deffb5;color:#10190e}
+#robot select:focus-visible {outline:2px solid #77d7ff;outline-offset:3px}
+#robot input,#robot textarea {width:100%;display:block;accent-color:var(--lime);margin:0}
+#robot textarea {resize:vertical;font:13px/1.5 Consolas,monospace}
+#robot input[type=range] {height:26px;cursor:pointer}
+#robot .text-small,#robot label {font-size:13px;color:#c1cfd6;min-width:0}
+#robot .tabular-nums {font-variant-numeric:tabular-nums}
+#robot #ml-sync {display:none}
+#robot #ml-time {color:var(--muted);font:13px/1.1 Consolas,monospace}
+#robot #ml-play {min-width:82px}
+#robot #ml-prev,#robot #ml-next {min-width:38px}
+#robot #ml-verdict {margin-right:auto}
+#robot #ml-review {border-top:1px solid var(--line);padding-top:10px}
+#robot #ml-count {font-variant-numeric:tabular-nums;color:var(--ink)}
+#robot #ml-target {margin-right:auto}
+#robot .ml-speed,#robot .ml-legend,#robot .ml-stance {font-size:12px;background:#101920de}
+#robot strong {font:600 12px/1.25 Consolas,monospace;letter-spacing:0;margin:0}
+#robot [hidden] {display:none!important}
+#robot .ml-loading {color:var(--ink)}
+#robot>p {min-height:clamp(560px,75vh,760px)}
+#robot.unavailable>div>:not(.ml-stage) {display:none}
+#robot.unavailable .ml-stage>:not(.ml-loading) {display:none}
+#robot .coach {outline:2px solid #91dcff;outline-offset:2px}
+#mobile-result {display:none}
+@media (max-height:740px) { .lesson {position:static} }
+@media (min-width:851px) and (max-width:1080px) {
+  .workshop {gap:32px;grid-template-columns:34% minmax(0,1fr)}
+  #lesson-title {font-size:45px}
+}
+@media (max-width:850px) {
+  .workshop {grid-template-columns:minmax(0,1fr);gap:16px;padding:24px 0 34px}
+  .lesson {display:contents}
+  .lesson .label {order:0}
+  #lesson-title {order:1;font-size:clamp(32px,6vw,44px);margin:0}
+  #lesson-title em {display:inline}
+  #task {order:2;font-size:16px}
+  .actions {order:3;margin:0}
+  #result {order:4;min-height:0}
+  #robot {order:5}
+  #mobile-result:not([hidden]) {display:grid;order:6;gap:8px;color:var(--lime);font-size:14px}
+  #mobile-result button {border:1px solid var(--lime);color:var(--lime);min-height:44px}
+  .lessons {order:7;margin:0}
+  #robot>div .ml-stage {height:clamp(265px,64vw,408px)}
+}
+@media (max-width:540px) {
+  header nav {gap:12px}
+  header .brand {font-size:17px}
+  header .brand svg {display:none}
+  .workshop {gap:10px}
+  #robot {padding:10px}
+  #robot .ml-tools h2 {display:none}
+  #robot .ml-tools {gap:5px}
+  #robot .ml-tools #ml-discuss {margin-left:auto}
+  #robot .viz-controls label {display:block}
+  #robot .viz-controls select {margin-top:4px}
+  #robot button,#robot select {font-size:13px;min-height:39px;padding:7px}
+  #robot #ml-play {min-width:62px}
+  #robot .ml-stance,#robot .ml-legend,#robot .ml-speed {font-size:11px}
+  #robot .viz-row {gap:6px}
+}
+@media (max-width:400px) {
+  header nav a:last-child {display:none}
+  header nav a {white-space:nowrap}
+  header nav {gap:9px;font-size:12px}
+  header .brand {font-size:15px}
+  #robot .ml-tools {flex-wrap:wrap}
+  #robot .ml-tools button,#robot .ml-tools select {padding:6px 4px;font-size:12px}
+  #lesson-title {font-size:29px}
+}
+@media (pointer:coarse) {
+  #robot button,#robot select,#robot input {min-height:44px}
+  #robot input[type=text] {font-size:16px}
+}

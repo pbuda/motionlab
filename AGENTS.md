@@ -11,6 +11,7 @@
 - Update the relevant README instructions and examples. Keep the guide in `docs/` current for user-facing changes and `skills/motionlab/SKILL.md` current for changes to agent workflows. Move delivered work out of the roadmap.
 - Explain how to use the feature, what result to expect and any limitations or fallback. Distinguish the local build from the published demo. Use synthetic examples and keep private review data out of the repository.
 - Run the documented steps, verify affected links and report what you tested. Identify anything that still needs a real client or an external service.
+- For interactive features, add or update a hands-on exercise when practical. Keep the public examples synthetic. Rebuild the Pages guide with `python -B build_guide.py` after changing its sources, the sample robot or the viewer. Run `node tests/guide.cjs` and check the deployment.
 
 ## Presenting character animation in Codex
 
