@@ -4,7 +4,42 @@
 
 Motion Lab is a project for artists and software agents building and reviewing 3D characters. The goal is to compare an editable, film-quality character with its game variants in the same pose, lighting and camera. Can a teammate reopen the exact moment when a sleeve catches a thumb or a foot starts to slide?
 
-**Current status** — Interactive documentation prototype. The browser example uses an original, synthetic 2D stride. The 3D viewer, file import, command line and Model Context Protocol (MCP) server are planned.
+**Local preview · 0.1** — Generate an interactive WebGL 2 character review directly from a skinned GLB. The local skill and CLI work offline. The public website still demonstrates a synthetic 2D stride. A live MCP server and scene editing are future work.
+
+## Try the 3D viewer locally
+
+Use Python 3.10+ and a browser with WebGL 2 and gzip decompression streams. No package install is needed. From the checkout, choose a new output directory.
+
+```sh
+python -B skills/motionlab/scripts/example.py local
+python -B skills/motionlab/scripts/motionlab.py inspect local/current.glb
+python -B skills/motionlab/scripts/motionlab.py preview local/current.glb --standalone -o local/single.html
+python -B skills/motionlab/scripts/motionlab.py preview local/current.glb --metadata local/plan.json --reference local/reference.glb --standalone -o local/pair.html
+```
+
+Open `local/pair.html` to orbit, zoom and compare the two animations. Pause Walk and step across frames 14–16 to see the planned support switch. Toggle **B · Current** to review A on the same mesh. To reopen a specific sample, add `--clip Walk --frame 15 --camera feet --variant A` and choose a new output name. Outputs are self-contained and include a copy of the visual data. Handle them like the original models.
+
+### Use from another project
+
+Run `python -B install.py` once to copy the self-contained [motionlab skill](skills/motionlab/SKILL.md) into your local Codex skills directory. The installer respects `CODEX_HOME` and accepts `--home PATH` for isolated tests. It refuses to overwrite a different installation. To update, move the old skill outside the skills directory before installing again.
+
+In a new Codex session with the skill available, ask `$motionlab` to review your file. The skill uses the host's visualization support for inline playback. The repository also contains a skills-only plugin manifest. The installer installs the skill directly. No MCP service is started.
+
+From any directory, use the absolute path to the installed `scripts/motionlab.py`. Omitting `--standalone` produces an inline fragment under 1,000,000 bytes. Select clips first, then consider `--grid-mm 8` or a larger value. Dense geometry, thin details and fingers are best reviewed with the unclustered standalone version.
+
+### What the preview represents
+
+- One shared skin with up to 200 joints, triangle primitives, normals, up to four influences and local TRS channels. Each channel is sampled on its own key times using STEP, LINEAR or CUBICSPLINE interpolation. The preview uses a common playback rate, 30 fps by default. Supply `--fps` or a matching plan for another rate.
+- The renderer uses base colors and metallic factors. It omits textures and simulation. It quantizes weights, normals and motion. Optional grid clustering merges vertices per primitive and dominant joint. It can change the silhouette. Unsupported inputs include sparse accessors, morph targets, additional skins and required extensions.
+- A/B requires the same joint layout, bind transforms, clip names and durations. Both variants use the current mesh. Tracking, speed and camera follow B to preserve visual differences. Use `--root NAME` for an ambiguous tracking joint.
+- The support plan is optional. Its windows are inclusive, and `frames` is the final sample index. Missing windows are unknown. The plan applies only to B. The [marker auditor](skills/motionlab/scripts/audit_motion.py) separately checks world-space samples supplied as JSON. It does not derive foot contacts from the preview.
+- The embedded view can save a selection and offer **Discuss frame** when the host exposes the corresponding functions. The CLI works independently. There is no live connection back to the source file.
+
+### Verification
+
+Run `python -B -m unittest discover -s tests` for the offline CLI, installer, negative controls and marker checks. The optional `node tests/viewer.cjs` test needs Playwright available to Node and Chrome installed. It exercises WebGL, transport controls, the loop seam, camera changes, same-frame A/B and simulated host callbacks.
+
+The GLB reader, sampling, compact motion encoding, WebGL preview and marker checks were adapted from internal animation research. The example generator builds original geometry and motion from code. No game files or third-party viewer runtime are bundled. Distribution terms still need review.
 
 ## Planned character workflow
 
@@ -12,7 +47,7 @@ Motion Lab is a project for artists and software agents building and reviewing 3
 2. Compare the face, hair, hands and clothing in a locked close-up. Switch to the game camera to check silhouette, gesture timing and ground contact.
 3. Share a review bookmark. An animator in the viewer and an agent using the CLI or MCP should be able to reproduce the same comparison and identify which data is missing.
 
-## Try the example
+## Try the public 2D example
 
 Open [the live example at frame 18](https://pbuda.github.io/motionlab/?frame=18&variant=B#demo). No install or build is required.
 

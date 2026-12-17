@@ -1,0 +1,11 @@
+{
+  "name": "motionlab",
+  "version": "0.1.0",
+  "description": "Review animated GLB characters in Codex with an offline WebGL viewer and local marker checks.",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Motion Lab",
+    "shortDescription": "Review 3D character motion and compare poses.",
+    "category": "Developer Tools"
+  }
+}

@@ -1,0 +1,116 @@
+"""Exercise the same installed copy an agent receives, outside the checkout."""
+import base64
+import gzip
+import json
+from pathlib import Path
+import re
+import struct
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def run(folder, script, *args, status=0):
+    p = subprocess.run([sys.executable, "-B", "-S", str(script), *args], cwd=folder, capture_output=True)
+    if p.returncode != status:
+        raise AssertionError((p.returncode, p.stdout, p.stderr))
+    return (p.stderr if status else p.stdout).decode()
+
+
+def unpack(page):
+    payload = re.search(rb"atob\('([A-Za-z0-9+/=]+)'\)",page)[1]
+    raw = gzip.decompress(base64.b64decode(payload))
+    length, = struct.unpack_from("<I",raw)
+    return json.loads(raw[4:4+length]), raw[4+length:]
+
+
+class PreviewTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        temp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(temp.cleanup)
+        cls.folder = Path(temp.name)
+        run(cls.folder, ROOT/"install.py", "--home", "local home")
+        scripts = cls.folder/"local home"/"skills"/"motionlab"/"scripts"
+        cls.cli = scripts/"motionlab.py"
+        run(cls.folder, scripts/"example.py", "sample")
+        cls.current = "sample/current.glb"
+        cls.full = ["--metadata","sample/plan.json","--reference","sample/reference.glb"]
+
+    def preview(self, name, *args, status=0):
+        return json.loads(run(self.folder,self.cli,"preview",self.current,"-o",name,*args,status=status))
+
+    def test_one_file_and_no_plan(self):
+        result = self.preview("plain.html")
+        page = (self.folder/"plain.html").read_bytes()
+        header,geom = unpack(page)
+        self.assertEqual(result["support"],{"Walk":"unknown","Salute":"unknown"})
+        self.assertIsNone(header["reference"])
+        self.assertEqual(len(header["mapping"]),16)
+        self.assertEqual(struct.unpack_from("<II",geom)[1],3*result["triangles"])
+        self.assertLess(len(page),1_000_000)
+        self.assertNotIn(b"file://",page)
+        self.assertNotIn(b"https://",page)
+        self.assertNotIn(str(self.folder).encode(),page)
+
+    def test_frame_and_variant(self):
+        report = self.preview("pair.html",*self.full,"--clip","Walk","--frame","15","--variant","A","--camera","feet")
+        info, _ = unpack((self.folder/"pair.html").read_bytes())
+        self.assertEqual(info["start"],dict(frame=15,view="feet",variant="A"))
+        self.assertEqual(report["clips"],["Walk"])
+        self.assertTrue(info["clips"][0]["reference"])
+        self.assertEqual(info["clips"][0]["plants"],[["L",0,15],["R",15,30]])
+        self.assertEqual(info["clips"][0]["frames"],30)
+
+    def test_clustering_and_standalone(self):
+        r = self.preview("reduced.html","--grid-mm","40","--standalone")
+        self.assertLess(r["triangles"],r["original_triangles"])
+        self.assertTrue((self.folder/"reduced.html").read_bytes().startswith(b"<!doctype html>"))
+
+    def test_unknowns_and_originals(self):
+        source = (self.folder/self.current).read_bytes()
+        for opts, expected in [(["--frame","32"],"Frame"),(["--clip","Missing"],"Unknown"),
+                               (["--variant","A"],"requires"),(["--fps","-1"],"rate"),(["--fps","0"],"rate"),
+                               (["--metadata","sample/plan.json","--fps","60"],"mismatch")]:
+            self.assertIn(expected,self.preview("fail.html",*opts,status=2)["error"])
+            self.assertFalse((self.folder/"fail.html").exists())
+        self.assertEqual(source,(self.folder/self.current).read_bytes())
+        target = self.folder/"keep.html"
+        target.write_bytes(b"keep")
+        self.preview(target.name,status=2)
+        self.assertEqual(target.read_bytes(),b"keep")
+
+    def test_rig_mismatch(self):
+        previous = (self.folder/"sample/reference.glb").read_bytes()
+        (self.folder/"other.glb").write_bytes(previous.replace(b'hand.L',b'hand.X'))
+        self.assertIn("Incompatible rig", self.preview("bad.html","--reference","other.glb",status=2)["error"])
+
+    def test_inline_size(self):
+        # Exercise the cap using a valid GLB without changing its animation.
+        current = (self.folder/self.current).read_bytes()
+        doc_size, = struct.unpack_from("<I",current,12)
+        doc = json.loads(current[20:20+doc_size])
+        import random
+        doc["animations"][0]["name"] = random.Random(21).randbytes(800000).hex()
+        header = json.dumps(doc).encode()
+        header += b' '*(-len(header)%4)
+        blob = current[20+doc_size:]
+        large = struct.pack("<4sIIII",b"glTF",2,20+len(header)+len(blob),len(header),0x4e4f534a)+header+blob
+        (self.folder/"large.glb").write_bytes(large)
+        err = run(self.folder,self.cli,"preview","large.glb","-o","big.html",status=2)
+        self.assertIn("Inline preview",err)
+        self.assertFalse((self.folder/"big.html").exists())
+
+    def test_metadata_is_data(self):
+        plan = json.loads((self.folder/"sample/plan.json").read_text())
+        plan["clips"][0]["label"] = "</script><script>unexpected()</script>"
+        (self.folder/"test.json").write_text(json.dumps(plan))
+        self.preview("escaped.html","--metadata","test.json")
+        self.assertNotIn("unexpected()", (self.folder/"escaped.html").read_text(encoding="utf-8"))
+
+
+if __name__ == "__main__":
+    unittest.main()
