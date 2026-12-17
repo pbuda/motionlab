@@ -4,7 +4,7 @@
 
 Motion Lab is a project for artists and software agents building and reviewing 3D characters. The goal is to compare an editable, film-quality character with its game variants in the same pose, lighting and camera. Can a teammate reopen the exact moment when a sleeve catches a thumb or a foot starts to slide?
 
-**Local preview · 0.2** — Generate an interactive WebGL 2 character review from a skinned GLB and reopen a paused view from chat. The local skill and CLI work offline. The public website still demonstrates a synthetic 2D stride. A live MCP server and scene editing are future work.
+**Local preview · 0.2** — Generate an interactive WebGL 2 character review from a skinned GLB and [reopen a paused view from chat](#point-to-a-pose-in-chat). The local skill and CLI work offline. The public website still demonstrates a synthetic 2D stride. A live MCP server and scene editing are future work.
 
 ## Try the 3D viewer locally
 
@@ -33,6 +33,10 @@ Pause, drag to orbit and scroll to zoom. Click a body part to pause and mark a p
 
 After **View saved**, type your feedback in chat. The client can attach the latest selection to your message. Saving a view does not send a message or stream the screen. If the selection is missing, **Discuss frame** requests a review with the frame data. Offline, use **Frame data** and paste the selection into chat. It contains clip and joint names, file hashes and camera values. Keep private reviews in the intended conversation.
 
+**Try it with the sample robot.** Select **Salute**, **B · Current** and **Isometric**. Pause at frame 26 and mark the robot’s right upper arm. Ask “Which part am I pointing to?” In a verified Codex session, the next message carried the paused pose at 0.867 s and the marker on `arm.R`. You can now describe the correction without repeating the frame or camera. A selection alone never edits the character.
+
+**If several previews are open**, the message can include older views too. Match the selection to its original preview before applying feedback. Use **Discuss frame** on the intended view if the choice is unclear.
+
 To reproduce a review, keep the original HTML and save the frame data as `local/selection.json`. This example uses the standalone pair above.
 
 ```sh
@@ -58,7 +62,7 @@ The GLB reader, sampling, compact motion encoding, WebGL preview and marker chec
 
 1. Keep the high-detail Blender source editable. Track which revision produced each export, including GLB previews.
 2. Compare the face, hair, hands and clothing in a locked close-up. Switch to the game camera to check silhouette, gesture timing and ground contact.
-3. Share a review bookmark. An animator in the viewer and an agent using the CLI or MCP should be able to reproduce the same comparison and identify which data is missing.
+3. Extend paused reviews with visible layers, a note and a link to the editable source. Expose the same operations through MCP.
 
 ## Try the public 2D example
 
@@ -71,6 +75,8 @@ Open [the live example at frame 18](https://pbuda.github.io/motionlab/?frame=18&
 Read the [review guide](https://pbuda.github.io/motionlab/#guide) for the measurement and its limits. See the [roadmap](https://pbuda.github.io/motionlab/#roadmap) for the proposed 3D workflow.
 
 ## Documentation
+
+Document each feature in the same commit as its implementation. Include a working example, expected result and limitations. Follow the [project instructions](AGENTS.md#document-every-feature-when-you-implement-it) for the guide, agent workflow and verification.
 
 GitHub Pages publishes `docs/` from the `main` branch. Keep links within the site relative so it works from a checkout and under the project URL.
 
