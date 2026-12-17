@@ -1,5 +1,10 @@
 # Motion Lab
 
+## Push changes immediately
+
+- Commit each completed change and push it to `origin/main` immediately, including documentation and tests. Verify the remote commit. Local development and testing do not suspend this rule.
+- Keep private game assets, session data and credentials out of Git. If the user explicitly requests a local-only change, keep that change local.
+
 ## Document every feature when you implement it
 
 - Include documentation in the same commit as each new feature or behavior change. A feature is complete once its documentation and verification are up to date.
