@@ -197,6 +197,12 @@ python -m http.server 8000 --bind 127.0.0.1 --directory docs
 
 When reporting an issue, include the browser, variant, frame, expected reading and actual reading. Use the bundled example whenever possible. Keep private models, game footage, local paths and credentials out of public reports.
 
+## Repository traffic
+
+Maintainers with traffic access can run `python -I archive_traffic.py PRIVATE_FOLDER` using an authenticated GitHub CLI. Use `--gh PATH` to select an executable. Choose a private folder outside any checkout. Each run fetches views, clones, popular paths and referrers from [GitHub Traffic](https://github.com/pbuda/motionlab/graphs/traffic). It saves a JSON snapshot per UTC day and updates `daily.csv` by date, including corrections to overlapping days. A failed fetch leaves prior files intact.
+
+Schedule daily on a trusted machine with the user's own GitHub login. The machine needs network access and a successful run within each 14-day window. Long gaps may lose data. Daily unique counts overlap. Use the snapshot totals for the corresponding window. Clones may include automation. GitHub Pages usage is measured separately.
+
 ## License
 
 A license has not yet been selected.
