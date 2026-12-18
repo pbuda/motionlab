@@ -21,9 +21,10 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="guide.css">
   <noscript><style>#robot,.actions,#result {display:none}</style></noscript>
+  <script defer src="usage.js"></script>
   <script defer src="demo.js"></script>
   <script defer src="lessons.js"></script>
-  <script defer src="guide.js"></script>
+  <script defer src="guide.js?v=2"></script>
   <script defer src="robot.js"></script>
 </head>
 <body>
@@ -132,6 +133,7 @@
     <div class="content">
       <h3>Pause and point</h3>
       <p>With the local Motion Lab skill installed, ask <code>$motionlab</code> to preview a skinned GLB in chat. Pause the animation, drag to orbit and scroll to zoom. Click a body part to mark it. Clicking also pauses playback. The label shows which joint influences that point most.</p>
+      <p><a href="https://github.com/pbuda/motionlab#use-from-another-project">Install the Motion Lab skill ↗</a></p>
       <h3>Describe the change</h3>
       <p><a href="annotate-3d-poses.html" data-page="2">Try a 3D annotation.</a> Choose <b>Add note</b>, describe the change and select <b>Save note</b>. Mark up to eight places across clips. Each note stores its own pose, camera and point on the moving mesh. Use <b>Go to</b> to revisit a note, <b>Edit</b> to change its text or <b>Delete</b> to remove it.</p>
       <blockquote>Keep the hand at this height, but bring the marked elbow closer to the body.</blockquote>
@@ -166,7 +168,8 @@
       <p>Compare the source clip, exported animation and in-engine playback. Track body direction and travel separately from heel and toe movement on the ground. Report intervals, units, missing samples and changes outside the edited region. Keep the animator’s visual assessment alongside the numbers.</p>
     </div>
   </section>
-  </div>
+  </div><!-- end reference -->
+  <p class="usage">This public demo uses <a href="https://www.goatcounter.com/privacy">GoatCounter</a> without cookies to count visits and interactions. Notes, request contents and models stay in the page. We respect Do Not Track and Global Privacy Control.</p>
 </main>
 <footer><a href="./#roadmap" data-reference>Roadmap</a><a href="sitemap.xml">Sitemap</a><a href="https://github.com/pbuda/motionlab">View on GitHub ↗</a></footer>
 </body>

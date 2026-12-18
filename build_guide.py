@@ -91,8 +91,8 @@ def pages():
     # Keep the long reference chapters on the home page. Load them in place
     # when returning from another lesson so a learner keeps their annotations.
     prefix, end = template.split('<div id="reference">')
-    chapters, suffix = end.split('  </div>\n</main>')
-    template = prefix + '<div id="reference">@@CHAPTERS@@</div>\n</main>' + suffix
+    chapters, suffix = end.split('  </div><!-- end reference -->')
+    template = prefix + '<div id="reference">@@CHAPTERS@@</div>' + suffix
     lessons = json.loads((ROOT / "guide/lessons.json").read_text(encoding="utf-8"))
     for lesson in lessons:
         lesson["href"] = "./" if lesson["file"]=="index.html" else lesson["file"]

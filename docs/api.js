@@ -187,12 +187,14 @@ ui('run').onclick=()=>{
   let request;
   try {request=JSON.parse(editor.value);}
   catch {
+    window.motionLabUsage?.request(null,false);
     statusLine.classList.add('error');
     statusLine.textContent='Invalid JSON. Check the quotes and commas.';
     ui('response').hidden=true;
     return;
   }
   const reply=controller.call(request);
+  window.motionLabUsage?.request(request?.method,reply.ok);
   statusLine.classList.toggle('error',!reply.ok);
   const s=reply.result;
   statusLine.textContent=reply.ok?

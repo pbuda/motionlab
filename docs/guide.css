@@ -1,4 +1,6 @@
 /* Hands-on lessons and the same controls used by the local Motion Lab viewer. */
+.usage {font-size:14px;line-height:1.55;padding:22px 0;max-width:76ch}
+.usage a {text-decoration:underline}
 .workshop {
   display:grid; grid-template-columns: minmax(0, .86fr) minmax(0, 1.56fr);
   gap:clamp(34px,6vw,92px); align-items:start;

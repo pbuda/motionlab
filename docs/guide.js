@@ -108,6 +108,7 @@ function startMotionGuide(host, api) {
     }
     coach(null);
     complete=true;
+    window.motionLabUsage?.lesson(active,true);
     passed.add(active);
     links[active].classList.add('done');
     links[active].firstElementChild.textContent='✓';
@@ -134,6 +135,7 @@ function startMotionGuide(host, api) {
     if(index===0&&matchMedia('(prefers-reduced-motion: reduce)').matches)pose.paused=true;
     const state=run('session.show',pose);
     if(!state)return false;
+    if(active!==index||complete)window.motionLabUsage?.lesson(index);
     active=index;
     initial=new Set(state.notes.map(n=>JSON.stringify(n)));
     complete=false;

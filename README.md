@@ -201,6 +201,22 @@ When reporting an issue, include the browser, variant, frame, expected reading a
 
 The [Search Console property](https://search.google.com/search-console?resource_id=https%3A%2F%2Fpbuda.github.io%2Fmotionlab%2F) uses the HTTPS URL prefix of the project. Its public verification tag lives in `guide/page.html`. Keep it in the static HTML after verification. The hosting site's [robots.txt](https://pbuda.github.io/robots.txt) points to the [project sitemap](https://pbuda.github.io/motionlab/sitemap.xml). Submit that sitemap in the property and inspect the home page to check indexing. The verification tag by itself collects no visitor counts. Forks should replace or remove the tag and change the project URL.
 
+## Public guide analytics
+
+Only the five published guide and API pages at `https://pbuda.github.io/motionlab/` use [GoatCounter](https://pbuda.goatcounter.com/). Local files, the installed skill, generated previews, other origins and browser automation are excluded. The counter also skips browsers reporting Do Not Track or Global Privacy Control. Blocking analytics does not affect the exercises.
+
+The local [counter code](docs/usage.js) uses the [GoatCounter count endpoint](https://www.goatcounter.com/help/pixel) without cookies or a third-party script. A request exposes normal connection information to the provider. Page paths come from a fixed list. For a few search and GitHub referrers we report only the origin. Full URLs, query strings, hashes, notes, models, verdicts, parameter values and error messages are excluded.
+
+| Metric | What counts |
+| --- | --- |
+| Page view | Initial load or a change of lesson, including history navigation |
+| `viewer-ready` | Successful initialization of the sample 3D viewer |
+| `lesson-N-start` / `lesson-N-complete` | Opening a lesson or retrying after completion / meeting its goal |
+| `api-METHOD-ok` / `api-METHOD-error` | A manual console run. Unrecognized methods and malformed JSON use `unknown` |
+| `open-github` / `open-install` | Following the repository or installation link. These clicks do not confirm installation |
+
+Run `node tests/usage.cjs` to check outgoing requests with Playwright and Chrome. The test intercepts all traffic locally. Use `--live` to check the published assets with the counter still intercepted. Never include these scripts in private review files.
+
 ## Repository traffic
 
 Maintainers with traffic access can run `python -I archive_traffic.py PRIVATE_FOLDER` using an authenticated GitHub CLI. Use `--gh PATH` to select an executable. Choose a private folder outside any checkout. Each run fetches views, clones, popular paths and referrers from [GitHub Traffic](https://github.com/pbuda/motionlab/graphs/traffic). It saves a JSON snapshot per UTC day and updates `daily.csv` by date, including corrections to overlapping days. A failed fetch leaves prior files intact.
