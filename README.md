@@ -197,6 +197,10 @@ python -m http.server 8000 --bind 127.0.0.1 --directory docs
 
 When reporting an issue, include the browser, variant, frame, expected reading and actual reading. Use the bundled example whenever possible. Keep private models, game footage, local paths and credentials out of public reports.
 
+## Search visibility
+
+The [Search Console property](https://search.google.com/search-console?resource_id=https%3A%2F%2Fpbuda.github.io%2Fmotionlab%2F) uses the HTTPS URL prefix of the project. Its public verification tag lives in `guide/page.html`. Keep it in the static HTML after verification. The hosting site's [robots.txt](https://pbuda.github.io/robots.txt) points to the [project sitemap](https://pbuda.github.io/motionlab/sitemap.xml). Submit that sitemap in the property and inspect the home page to check indexing. The verification tag by itself collects no visitor counts. Forks should replace or remove the tag and change the project URL.
+
 ## Repository traffic
 
 Maintainers with traffic access can run `python -I archive_traffic.py PRIVATE_FOLDER` using an authenticated GitHub CLI. Use `--gh PATH` to select an executable. Choose a private folder outside any checkout. Each run fetches views, clones, popular paths and referrers from [GitHub Traffic](https://github.com/pbuda/motionlab/graphs/traffic). It saves a JSON snapshot per UTC day and updates `daily.csv` by date, including corrections to overlapping days. A failed fetch leaves prior files intact.

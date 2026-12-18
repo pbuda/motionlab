@@ -207,6 +207,7 @@ async function test(){
       assert.equal(await raw.title(),lessons[i].title)
       assert.equal(await raw.locator('link[rel=canonical]').getAttribute('href'),url)
       assert.equal(await raw.locator('meta[name=description]').getAttribute('content'),lessons[i].description)
+      assert.match(await raw.locator('meta[name=google-site-verification]').getAttribute('content'),/^[a-zA-Z0-9_-]+$/)
       assert.equal(await raw.locator('#steps p').count(),lessons[i].sections.length)
       assert.equal(await raw.locator('h1').count(),1)
       assert.equal(JSON.parse(await raw.locator('#schema').textContent()).name,lessons[i].topic)
