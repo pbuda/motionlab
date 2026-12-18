@@ -1,7 +1,23 @@
 .workshop {grid-template-columns:minmax(0, .95fr) minmax(0,1.48fr);gap:5%}
 h1 {font-size:clamp(44px,4.7vw,68px);margin:18px 0}
 .console label {display:block;margin:14px 0 6px;font-size:14px}
-.console textarea,.console select,pre {width:100%;padding:10px;border:1px solid #405058;border-radius:8px;color:var(--ink);background:var(--panel);font:14px/1.5 Consolas,monospace}
+.console textarea,.console select,.console input,pre {width:100%;padding:10px;border:1px solid #405058;border-radius:8px;color:var(--ink);background:var(--panel);font:14px/1.5 Consolas,monospace}
+.console {min-width:0}
+#method-help,#hint {font-size:14px;line-height:1.45;margin-top:8px;overflow-wrap:anywhere}
+#hint:empty {display:none}
+#hint {color:#ffb5a3}
+#parameters {display:flex;flex-wrap:wrap;gap:0 12px}
+#parameters .field {flex:1 1 124px;min-width:0}
+#parameters .wide,#parameters details {flex-basis:100%}
+#parameters details {padding:8px 0 0;margin-top:10px;font-size:14px}
+#parameters .extras,.choices {display:flex;gap:0 8px;flex-wrap:wrap}
+.choices {gap:6px}
+.choices button {border:1px solid #405058;min-height:43px;overflow-wrap:anywhere}
+.choices button[aria-pressed=true] {border-color:var(--lime);background:#24351c;color:var(--lime)}
+.console :is(select,textarea):focus-visible {outline:2px solid #77d7ff;outline-offset:3px}
+.console [aria-invalid=true] {border-color:#ffb5a3}
+.console .field label {color:var(--muted);font:14px/1.35 Consolas,monospace}
+#status {overflow-wrap:anywhere}
 .console textarea {display:block;resize:vertical;tab-size:2}
 .console .actions {margin:14px 0}
 #run {background:var(--lime);color:#10190e}

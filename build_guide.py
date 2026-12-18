@@ -54,7 +54,7 @@ def api_files():
         target = entry["runtime"]
         request = dict(apiVersion=catalog["apiVersion"],method=method,params=entry["example"])
         if target=="viewer":
-            examples[method]=request
+            examples[method]=dict(request=request, summary=entry["summary"])
         table = []
         params = entry["params"]
         for key, rule in params["properties"].items():

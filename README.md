@@ -46,6 +46,8 @@ From any directory, use the absolute path to the installed `scripts/motionlab.py
 
 Start with the [interactive reference](https://pbuda.github.io/motionlab/api.html). Run `session.show` on Walk at frame 15, then change the frame to 16. The planned support switches from both feet to the right foot. Run `selection.markJoint` and then `annotations.add` to attach a note. Reload to clear the demo.
 
+Choose `motion.select` to see the clips loaded for this robot. Click **Walk** or **Salute** to update the JSON, then **Run request** to play it. Try typing `"bow"` as the motion value. The console lists the exact case-sensitive names and lets you repair the request with one click. The parameter controls use the viewer's live capabilities for clips, frame bounds, cameras and joints. Other models can offer different values. Expand **More parameters** for optional pose settings. You can also edit the JSON directly. A valid joint name still needs a matching surface for a marker.
+
 | Runtime | Operations | Discovery |
 | --- | --- | --- |
 | Local | Inspect GLBs, create previews, replay reviews, compare revisions and audit markers | `motionlab.capabilities()` or `python -B motionlab.py capabilities --json` |

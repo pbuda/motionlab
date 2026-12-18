@@ -14,9 +14,9 @@
   <link rel="icon" href="mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="guide.css">
-  <link rel="stylesheet" href="api.css">
+  <link rel="stylesheet" href="api.css?v=2">
   <script type="application/json" id="examples">@@EXAMPLES@@</script>
-  <script defer src="api.js"></script>
+  <script defer src="api.js?v=2"></script>
   <script defer src="robot.js"></script>
 </head>
 <body>
@@ -30,13 +30,16 @@
     <div class="console">
       <div class="label"><i></i> Motion Lab @@VERSION@@ · API v@@API_VERSION@@</div>
       <h1>Try the <em>API.</em></h1>
-      <p>Run the request to pause the walk at double support. Change the frame to 16 and run it again. Which foot stays planted in the plan?</p>
+      <p>Pick a method and choose values for this robot. Watch the JSON update, then run the request.</p>
       <label for="method">Viewer method</label>
       <select id="method"></select>
-      <label for="request">Request · JSON</label>
-      <textarea id="request" rows="11" spellcheck="false"></textarea>
+      <p id="method-help"></p>
+      <div id="parameters"></div>
+      <p id="hint" role="status"></p>
       <div class="actions"><button id="run" disabled>Run request →</button><button id="reset">Reset example</button></div>
       <p role="status" id="status">Runs on the sample robot in this page.</p>
+      <label for="request">Request · editable JSON</label>
+      <textarea id="request" rows="8" spellcheck="false" aria-describedby="hint"></textarea>
       <details id="response" hidden><summary>JSON response</summary><pre></pre></details>
       <noscript>Enable JavaScript to try commands. The reference below works offline.</noscript>
     </div>
@@ -46,6 +49,7 @@
     <div><div class="label">01 / Discovery</div><h2>One request format</h2></div>
     <div class="content">
       <p>Read the <a href="api.json">capability registry</a> first. Each method belongs to one runtime. File operations run on your machine, while viewer operations need a mounted 3D view. There is no network endpoint.</p>
+      <p>Try <code>motion.select</code>. Choose <strong>Walk</strong> or <strong>Salute</strong>, then run it. Clip names are case-sensitive and come from this model. Type <code>"bow"</code> as the motion value to see the available names, then click one to repair the request. For <code>session.show</code>, compare frames 15 and 16 of Walk to see the support change.</p>
       <p>Pass an integer <code>apiVersion</code>, a <code>method</code> and a <code>params</code> object. Check <code>ok</code> before reading <code>result</code>. For failures inspect <code>error.code</code> and <code>error.message</code>. A successful marker audit can still report <code>passed: false</code>.</p>
       <p>JSON Schema files cover the <a href="request.schema.json">request</a>, <a href="response.schema.json">response</a> and <a href="review.schema.json">review snapshot</a>. API version 1 accepts paused reviews from viewer formats 2 and 3. Replay checks identity and geometry against the original preview.</p>
     </div>
@@ -73,7 +77,8 @@ print(reply)</pre>
       <pre>const lab = document.querySelector(
   '#robot > [id^="motion-"]'
 ).motionlab
-lab.capabilities()
+const {clips, cameras, joints} = lab.capabilities()
+console.table(clips)
 lab.call({
   apiVersion: 1,
   method: 'motion.seekFrame',
