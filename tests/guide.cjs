@@ -201,6 +201,11 @@ async function test(){
 
     // Read the delivered HTML before any client script can set titles or canonicals.
     const raw=await browser.newPage({javaScriptEnabled:false})
+    const readMap=async file=>live?(await (await context.request.get(site+file)).text()):
+      fs.readFileSync(path.join(root,file),'utf8')
+    const locations=[...canonical,site+'api.html']
+    assert.deepEqual((await readMap('sitemap.txt')).trimEnd().split(/\r?\n/),locations)
+    assert.deepEqual(Array.from((await readMap('sitemap.xml')).matchAll(/<loc>([^<]+)<\/loc>/g),m=>m[1]),locations)
     for(const [i,url] of canonical.entries()){
       const html=live?await (await context.request.get(url)).text():fs.readFileSync(path.join(root,lessons[i].file),'utf8')
       await raw.setContent(html)

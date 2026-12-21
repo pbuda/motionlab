@@ -201,6 +201,8 @@ When reporting an issue, include the browser, variant, frame, expected reading a
 
 The [Search Console property](https://search.google.com/search-console?resource_id=https%3A%2F%2Fpbuda.github.io%2Fmotionlab%2F) uses the HTTPS URL prefix of the project. Its public verification tag lives in `guide/page.html`. Keep it in the static HTML after verification. The hosting site's [robots.txt](https://pbuda.github.io/robots.txt) points to the [project sitemap](https://pbuda.github.io/motionlab/sitemap.xml). Submit that sitemap in the property and inspect the home page to check indexing. The verification tag by itself collects no visitor counts. Forks should replace or remove the tag and change the project URL.
 
+The guide builder also emits [sitemap.txt](https://pbuda.github.io/motionlab/sitemap.txt) from the same five canonical URLs. Use it as a fallback submission if Search Console cannot fetch the XML file. Verify the last read and discovered page count in the Sitemaps report. A successful submission alone does not confirm indexing.
+
 ## Public guide analytics
 
 Only the five published guide and API pages at `https://pbuda.github.io/motionlab/` use [GoatCounter](https://pbuda.goatcounter.com/). Local files, the installed skill, generated previews, other origins and browser automation are excluded. The counter also skips browsers reporting Do Not Track or Global Privacy Control. Blocking analytics does not affect the exercises.
