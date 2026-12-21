@@ -215,7 +215,7 @@ The local [counter code](docs/usage.js) uses the [GoatCounter count endpoint](ht
 | `api-METHOD-ok` / `api-METHOD-error` | A manual console run. Unrecognized methods and malformed JSON use `unknown` |
 | `open-github` / `open-install` | Following the repository or installation link. These clicks do not confirm installation |
 
-Run `node tests/usage.cjs` to check outgoing requests with Playwright and Chrome. The test intercepts all traffic locally. Use `--live` to check the published assets with the counter still intercepted. Never include these scripts in private review files.
+Run `node tests/usage.cjs` to check requests with Playwright and Chrome. The test intercepts analytics and replays the captured options across two local HTTP origins. This catches browser-level delivery failures without sending artificial traffic to the provider. Use `--live` to check published assets with the same isolation. GoatCounter supports CORS, so use `mode: 'cors'` with `redirect: 'error'`. The Fetch standard rejects that redirect policy in no-cors mode. Never include these scripts in private review files.
 
 ## Repository traffic
 

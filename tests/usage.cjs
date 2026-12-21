@@ -6,6 +6,39 @@ const site='https://pbuda.github.io/motionlab/'
 const live=process.argv.includes('--live')
 const root=path.join(__dirname,'../docs')
 
+// Replay the captured options across two real local origins. A mocked fetch
+// alone misses combinations the browser rejects before contacting the server.
+async function testDelivery(browser,hit){
+  const http=require('node:http')
+  const received=[]
+  const local=handler=>new Promise((resolve,reject)=>{
+    const srv=http.createServer(handler)
+    srv.once('error',reject).listen(0,'127.0.0.1',()=>resolve(srv))
+  })
+  const address=srv=>'http://127.0.0.1:'+srv.address().port
+  const site=await local((req,res)=>{res.writeHead(200,{'Content-Type':'text/html'});res.end('<html lang="en"></html>')})
+  const counter=await local((req,res)=>{
+    received.push([req.method,req.url,req.headers.referer,req.headers.cookie])
+    res.writeHead(200,{'Access-Control-Allow-Origin':'*','Content-Type':'image/gif'})
+    res.end()
+  })
+  try{
+    const page=await browser.newPage()
+    await page.goto(address(site))
+    const path=hit.url.pathname+hit.url.search
+    const status=await page.evaluate(async({url,options})=>{
+      const response=await fetch(url,options)
+      return response.status
+    },{url:address(counter)+path,options:hit.options})
+    assert.equal(status,200)
+    assert.deepEqual(received,[['GET',path,undefined,undefined]])
+    await page.close()
+  } finally {
+    site.close()
+    counter.close()
+  }
+}
+
 async function test(){
   const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader']})
   try{
@@ -74,6 +107,8 @@ async function test(){
       assert.equal(url.pathname,'/count')
       assert.equal(url.origin,'https://pbuda.goatcounter.com')
       assert.equal(options.credentials,'omit')
+      assert.equal(options.mode,'cors')
+      assert.equal(options.redirect,'error')
       assert.equal(options.referrerPolicy,'no-referrer')
       assert(!options.headers && !options.body)
       assert.equal(options.method??'GET','GET')
@@ -86,7 +121,8 @@ async function test(){
       'open-github':1,'open-install':1,'api-session.show-ok':1,'api-selection.markJoint-ok':1,
       'api-annotations.add-ok':1,'api-motion.select-error':1,'api-unknown-error':2
     })
-    console.log(live?'Public':'Local', 'analytics checks passed.',hits.length,'intercepted, none sent.')
+    await testDelivery(browser,hits[0])
+    console.log(live?'Public':'Local', 'analytics checks passed.',hits.length,'intercepted, delivery verified on loopback.')
   }finally{await browser.close()}
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

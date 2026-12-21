@@ -24,7 +24,8 @@
           url.searchParams.set('r', 'https://' + host + '/');
       } catch { /* no referrer */ }
     }
-    fetch(url, {mode:'no-cors', credentials:'omit', referrerPolicy:'no-referrer',
+    // GoatCounter allows CORS. Browsers reject no-cors with redirect: error.
+    fetch(url, {mode:'cors', credentials:'omit', referrerPolicy:'no-referrer',
       cache:'no-store', redirect:'error', keepalive:true}).catch(()=>{});
   }
 
